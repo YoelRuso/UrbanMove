@@ -62,8 +62,20 @@ El provider de `src/infra/local/` apunta siempre a LocalStack, así que no puede
 
 - `mvnw verify`: 14 tests en verde, incluido el de humo.
 - Servicio contra el PostgreSQL de compose: arranca, migra y `health` da `UP`.
-- Terraform: `validate` y `fmt` correctos. El `apply` contra LocalStack y el paso SNS→SQS **no se han
-  comprobado** todavía porque falta el token de LocalStack en `.env`.
+- Terraform: `validate`, `fmt` y `apply` contra LocalStack (licencia Student) correctos: 5 recursos.
+- Bus: un mensaje publicado a mano en el tópico SNS llega a la cola SQS del consumidor con el cuerpo
+  intacto (entrega en bruto).
+- No comprobado: el paso a la DLQ tras 3 recepciones fallidas, ni que el servicio publique en SNS
+  (el relay del outbox sigue pendiente).
+
+## Notas para Windows (PowerShell 5.1)
+
+- `curl` es un alias de `Invoke-WebRequest`: hay que escribir `curl.exe`.
+- La AWS CLI pierde las comillas de un JSON pasado en línea; se pasa con `--message file://evento.json`.
+- Las URL de cola que devuelve Terraform usan `sqs.us-east-1.localstack:4566`, que solo resuelven los
+  contenedores. Desde el equipo se usa `http://localhost:4566/000000000000/<cola>`.
+- Si otro proyecto ya tiene un contenedor llamado `localstack`, Compose falla por conflicto de nombre:
+  hay que borrarlo o renombrarlo (`docker rename localstack localstack-viejo`).
 
 ## Relacionado
 
