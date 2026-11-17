@@ -89,6 +89,15 @@ Clasifica cada una que afecte a la tarea:
   `docs/10-equipo/acuerdos.md`.
 - No cambies el stack. Fija las versiones y confirma las disponibles en la documentación oficial.
 
+### Idioma
+
+- **El código va en inglés y la documentación en español**, según
+  `docs/06-estandares/idioma-del-codigo.md`: paquetes, clases, métodos, variables, tests, tablas,
+  columnas, propiedades y mensajes de log en inglés; comentarios, Javadoc, docstrings y fichas en
+  español.
+- Los diagramas de `docs/01-arquitectura/diagramas/` usan nombres en español: tradúcelos al pasar
+  al código, con las traducciones de la norma.
+
 ### Arquitectura
 
 - Un servicio solo accede a su propia base de datos. Para datos de otro, usa su API o sus eventos.

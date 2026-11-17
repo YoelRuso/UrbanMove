@@ -89,7 +89,8 @@ claramente:
 - **Repositorio:** monorepo con Gitflow y una aprobación por PR, con el código en `src/`. Nunca des
   por hecho un repositorio por servicio.
 - **Código:** Java 25 con Spring Boot y Maven en microservicios; Python en Lambdas; tres apps React
-  con Vite.
+  con Vite. Los nombres del código van en inglés y la documentación en español
+  (`docs/06-estandares/idioma-del-codigo.md`): úsalo también en los ejemplos de código.
 - **Datos y operaciones:** PostgreSQL con una base de datos por servicio con estado; Docker,
   GitHub Actions y Terraform.
 - **Entornos:** local con LocalStack (Student Plan), pruebas parciales en el sandbox de AWS

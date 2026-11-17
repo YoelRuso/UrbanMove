@@ -65,7 +65,9 @@ Revisa por este orden de prioridad:
    validar, inyección y permisos excesivos.
 5. **Pruebas:** si cubren el comportamiento y los errores, si pueden fallar de verdad, y si alguna se
    ha debilitado u omitido para pasar.
-6. **Documentación:** ficha actualizada en el mismo cambio, catálogo de eventos y estados coherente,
+6. **Documentación e idioma:** código en inglés y documentación en español
+   (`docs/06-estandares/idioma-del-codigo.md`); un identificador en español es un hallazgo `Menor`.
+   Ficha actualizada en el mismo cambio, catálogo de eventos y estados coherente,
    `> PENDIENTE` rellenado con una decisión que el equipo no ha tomado, y decisión arquitectónica sin
    ADR.
 7. **Operación:** funcionamiento en local, sandbox y AWS normal cuando aplique (`AWS_ENDPOINT_URL`,

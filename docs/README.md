@@ -22,7 +22,7 @@ Los agentes de IA siguen además `CLAUDE.md` y `.claude/agents/`, en la raíz de
 | [03-eventos](03-eventos/README.md) | Catálogo de eventos de dominio y sobre común |
 | [04-lambdas](04-lambdas/README.md) | Una ficha por función Lambda |
 | [05-datos](05-datos/data-lake.md) | Data Lake (capas y particionado) y data marts |
-| [06-estandares](06-estandares/api.md) | Normas de API, eventos, logs, resiliencia, tests y git |
+| [06-estandares](06-estandares/api.md) | Normas de API, eventos, logs, resiliencia, tests, git e idioma del código |
 | [07-devops](07-devops/pipeline.md) | Entorno local, pipeline, infraestructura, despliegue y limpieza |
 | [08-adr](08-adr/README.md) | Decisiones arquitectónicas (ADR) |
 | [09-flujos](09-flujos/flujo-usuario.md) | Los cinco flujos obligatorios de la demostración |
@@ -33,9 +33,9 @@ Los agentes de IA siguen además `CLAUDE.md` y `.claude/agents/`, en la raíz de
 
 | Tarea | Ficheros (en este orden) |
 |---|---|
-| Implementar o modificar un microservicio | Su ficha en [02-servicios](02-servicios/README.md), [api.md](06-estandares/api.md), [propiedad-de-datos.md](01-arquitectura/propiedad-de-datos.md), [errores-y-resiliencia.md](06-estandares/errores-y-resiliencia.md), [acuerdos.md](10-equipo/acuerdos.md), [infraestructura.md](07-devops/infraestructura.md) |
+| Implementar o modificar un microservicio | Su ficha en [02-servicios](02-servicios/README.md), [api.md](06-estandares/api.md), [propiedad-de-datos.md](01-arquitectura/propiedad-de-datos.md), [errores-y-resiliencia.md](06-estandares/errores-y-resiliencia.md), [acuerdos.md](10-equipo/acuerdos.md), [infraestructura.md](07-devops/infraestructura.md), [idioma-del-codigo.md](06-estandares/idioma-del-codigo.md) |
 | Tocar el ciclo de vida de un recurso | [estados-recurso.md](01-arquitectura/estados-recurso.md), [03-eventos/README.md](03-eventos/README.md), ficha del servicio que valida la transición |
-| Crear una Lambda | Su ficha en [04-lambdas](04-lambdas/README.md), [03-eventos/README.md](03-eventos/README.md), [errores-y-resiliencia.md](06-estandares/errores-y-resiliencia.md), [pipeline.md](07-devops/pipeline.md), [acuerdos.md](10-equipo/acuerdos.md) |
+| Crear una Lambda | Su ficha en [04-lambdas](04-lambdas/README.md), [03-eventos/README.md](03-eventos/README.md), [errores-y-resiliencia.md](06-estandares/errores-y-resiliencia.md), [pipeline.md](07-devops/pipeline.md), [acuerdos.md](10-equipo/acuerdos.md), [idioma-del-codigo.md](06-estandares/idioma-del-codigo.md) |
 | Añadir o cambiar un evento | [03-eventos/README.md](03-eventos/README.md), [sobre-comun.md](03-eventos/sobre-comun.md), [06-estandares/eventos.md](06-estandares/eventos.md), fichas del productor y de los consumidores |
 | Trabajar en Data Lake o data marts | [data-lake.md](05-datos/data-lake.md), [data-marts.md](05-datos/data-marts.md), [ingesta-analitica.md](04-lambdas/ingesta-analitica.md), [construccion-de-data-marts.md](04-lambdas/construccion-de-data-marts.md) |
 | Trabajar en el dashboard | [apps-cliente.md](01-arquitectura/apps-cliente.md), [analitica-operacional.md](02-servicios/analitica-operacional.md), [data-marts.md](05-datos/data-marts.md), [flujo-dashboard.md](09-flujos/flujo-dashboard.md) |
