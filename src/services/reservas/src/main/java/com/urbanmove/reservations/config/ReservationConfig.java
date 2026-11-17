@@ -1,0 +1,34 @@
+package com.urbanmove.reservations.config;
+
+import com.urbanmove.reservations.application.ReservationService;
+import com.urbanmove.reservations.application.port.in.ReservationUseCases;
+import com.urbanmove.reservations.application.port.out.EventPublisher;
+import com.urbanmove.reservations.application.port.out.ReservationRepository;
+import com.urbanmove.reservations.application.port.out.ResourceGateway;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Clock;
+import java.time.Duration;
+
+/** Conecta los puertos con sus adaptadores. Es el único sitio donde Spring toca la aplicación. */
+@Configuration(proxyBeanMethods = false)
+class ReservationConfig {
+
+    @Bean
+    Clock clock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    ReservationUseCases reservationUseCases(ReservationRepository reservations, ResourceGateway resources,
+                                            EventPublisher events, Clock clock,
+                                            PlatformTransactionManager txManager,
+                                            @Value("${urbanmove.reservations.validity}") Duration validity) {
+        ReservationService service = new ReservationService(reservations, resources, events, clock, validity);
+        return new TransactionalReservationUseCases(service, new TransactionTemplate(txManager));
+    }
+}
