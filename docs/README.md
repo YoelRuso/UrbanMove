@@ -40,6 +40,7 @@ Los agentes de IA siguen además `CLAUDE.md` y `.claude/agents/`, en la raíz de
 | Trabajar en Data Lake o data marts | [data-lake.md](05-datos/data-lake.md), [data-marts.md](05-datos/data-marts.md), [ingesta-analitica.md](04-lambdas/ingesta-analitica.md), [construccion-de-data-marts.md](04-lambdas/construccion-de-data-marts.md) |
 | Trabajar en el dashboard | [apps-cliente.md](01-arquitectura/apps-cliente.md), [analitica-operacional.md](02-servicios/analitica-operacional.md), [data-marts.md](05-datos/data-marts.md), [flujo-dashboard.md](09-flujos/flujo-dashboard.md) |
 | Tocar el pipeline CI/CD | [pipeline.md](07-devops/pipeline.md), [tests.md](06-estandares/tests.md), [git-y-pull-requests.md](06-estandares/git-y-pull-requests.md) |
+| Hacer commits, ramas o PR | [commits.md](06-estandares/commits.md), [git-y-pull-requests.md](06-estandares/git-y-pull-requests.md) |
 | Desplegar o crear infraestructura | [infraestructura.md](07-devops/infraestructura.md), [despliegue.md](07-devops/despliegue.md), [limpieza-de-recursos.md](07-devops/limpieza-de-recursos.md) |
 | Levantar el sistema en local | [entorno-local.md](07-devops/entorno-local.md) |
 | Registrar una decisión arquitectónica | [08-adr/README.md](08-adr/README.md), [_plantilla.md](08-adr/_plantilla.md) |

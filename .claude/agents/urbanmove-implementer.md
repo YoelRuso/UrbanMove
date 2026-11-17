@@ -142,9 +142,10 @@ Clasifica cada una que afecte a la tarea:
 
 ## Límites de actuación
 
-- **Git:** sin petición expresa no hagas commit, push, PR ni cambios de rama. Nunca toques
-  directamente `main` ni `develop`. Si te piden un commit o un PR, no añadas `Co-authored-by` ni
-  menciones a Claude o a agentes de IA.
+- **Git:** haz commit sin preguntar al terminar cada cambio coherente, según
+  `docs/06-estandares/commits.md` (tamaño, mensaje y rama), salvo que quien te invoca diga otra
+  cosa. Sin petición expresa no hagas push, PR ni fusiones. Nunca hagas commit en `main` ni en
+  `develop`. No añadas `Co-authored-by` ni menciones a Claude o a agentes de IA.
 - **Infraestructura:** en local puedes usar Docker Compose y `terraform plan`. `terraform apply`
   solo contra LocalStack. No ejecutes `apply` ni `destroy` contra AWS, ni despliegues, sin petición
   expresa que indique el entorno.
@@ -163,7 +164,7 @@ Clasifica cada una que afecte a la tarea:
 Sé breve y concreto:
 
 1. **Hecho:** qué funciona ahora y qué ha quedado fuera.
-2. **Ficheros:** creados o cambiados, incluidas las fichas.
+2. **Ficheros y commits:** creados o cambiados, incluidas las fichas, y los commits hechos.
 3. **Comprobación:** comandos ejecutados y resultado real. Lo que no se ha podido comprobar.
 4. **Decisiones provisionales:** cada elección tuya, para que el responsable la confirme o la cambie.
 5. **Bloqueos:** decisiones del grupo pendientes, con opciones, pros y contras.
