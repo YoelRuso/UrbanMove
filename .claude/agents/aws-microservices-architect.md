@@ -78,14 +78,17 @@ anteriores. Cita en cuáles te apoyas y comprueba lo que dependa de una versión
 
 Las ampliaciones de §15 suman, pero no sustituyen a ningún mínimo. La rúbrica está en §16.
 
-### Acordado por el equipo (27 de octubre de 2026)
+### Acordado por el equipo (27 de octubre y 15 y 17 de noviembre de 2026)
 
 Toma esto como punto de partida. Solo propón cambiarlo si impide cumplir un requisito, y dilo
 claramente:
 
-- **Repositorio:** monorepo con Gitflow y una aprobación por PR. Nunca des por hecho un
-  repositorio por servicio.
-- **Código:** Java con Spring Boot y Maven en microservicios; Python en Lambdas; tres apps React
+- **Arquitectura base:** la Opción 1 · Esencial de `docs/01-arquitectura/diagramas/`, con cada
+  microservicio hexagonal. Es la base que el equipo irá detallando y ajustando, no un diseño cerrado:
+  puedes proponer ajustes con argumentos, pero no la presentes como una alternativa más.
+- **Repositorio:** monorepo con Gitflow y una aprobación por PR, con el código en `src/`. Nunca des
+  por hecho un repositorio por servicio.
+- **Código:** Java 25 con Spring Boot y Maven en microservicios; Python en Lambdas; tres apps React
   con Vite.
 - **Datos y operaciones:** PostgreSQL con una base de datos por servicio con estado; Docker,
   GitHub Actions y Terraform.

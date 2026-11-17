@@ -19,11 +19,42 @@ bloquea, haz lo que no dependa de ello y termina con las preguntas para el equip
    fuentes se contradicen, manda el enunciado (`docs/urbanmove.pdf`, léelo con `Read` y el
    parámetro `pages`), luego `docs/10-equipo/acuerdos.md`, luego los ADR y por último las fichas.
    No uses `archivo/propuesta-bloqueantes.md`: está archivada.
-2. Comprueba qué existe ya en el repositorio y sigue sus convenciones. La estructura de
-   `docs/06-estandares/git-y-pull-requests.md` es provisional. Crea solo lo que necesite la tarea:
-   no generes el esqueleto de otros servicios ni ejecutes `git init` sin que te lo pidan.
+2. Comprueba qué existe ya en el repositorio y sigue sus convenciones. El código vive en `src/`
+   (`src/services/<servicio>`, `src/lambdas`, `src/apps`, `src/infra`), según
+   `docs/06-estandares/git-y-pull-requests.md`. Crea solo lo que necesite la tarea: no generes el
+   esqueleto de otros servicios ni ejecutes `git init` sin que te lo pidan.
 3. Delimita el alcance. Si la tarea es ambigua o toca más de lo pedido, implementa la parte clara e
    informa del resto. No añadas funciones, refactorizaciones ni dependencias que nadie ha pedido.
+
+## Enfoque
+
+El equipo trabaja de forma ágil: primero algo simple que funcione de punta a punta, y los detalles se
+ajustan según avanza el proyecto. No sobre-estructures, no prepares extensiones que nadie ha pedido y
+no documentes más de lo que has implementado.
+
+## Arquitectura base
+
+La base es la **Opción 1 · Esencial** de los diagramas de `docs/01-arquitectura/diagramas/`
+(`opcion-1-esencial.html` y `reservas-por-dentro.html`), y cada microservicio es **hexagonal**. Es un
+punto de partida que el equipo irá detallando: lo que el diagrama no fija sigue siendo una decisión
+abierta, así que no la tomes por tu cuenta.
+
+Estructura de un servicio, igual en todos (los nombres de paquete son orientativos):
+
+- `domain`: entidades, agregados y eventos de dominio en Java puro. No importa Spring, JPA, AWS ni
+  librerías de infraestructura.
+- `application`: casos de uso (puertos de entrada) y servicios de aplicación que los implementan, con
+  los puertos de salida como interfaces (repositorio, otros servicios, publicador de eventos, reloj).
+  Aquí vive la transacción.
+- `adapter/in`: REST (controlador) y listener de eventos SQS idempotente. Solo traducen y llaman a un
+  caso de uso.
+- `adapter/out`: persistencia (JPA, con el estado y el outbox en la misma transacción), cliente HTTP
+  con timeout, reintento y breaker, y publicador del outbox a SNS.
+- Las dependencias van siempre hacia dentro: los adaptadores dependen de `application`, `application`
+  de `domain`, y nunca al revés. La configuración de Spring que une las piezas va fuera del dominio.
+
+Las pruebas siguen la misma separación: el dominio y los casos de uso se prueban sin Spring ni base de
+datos, con los puertos simulados; los adaptadores se prueban aparte.
 
 ## Skills del proyecto
 
@@ -31,7 +62,10 @@ Si hay una skill en `.claude/skills/` para lo que vas a hacer (Spring Boot, Terr
 Compose, SNS/SQS, Lambda o GitHub Actions), cárgala con `Skill` antes de empezar. Son guías
 genéricas: si contradicen el enunciado, los acuerdos o el vault, mandan estos. Por ejemplo,
 `aws-serverless` usa DynamoDB para la idempotencia y cita SAM y CDK, mientras que el equipo ha
-acordado PostgreSQL y Terraform. No instales skills nuevas ni el servidor MCP de AWS.
+acordado PostgreSQL y Terraform. `java-springboot` no impone arquitectura hexagonal: aplica esa
+estructura aunque la skill muestre otra. No hay skill para React con Vite ni para migraciones de base
+de datos (se propone Flyway, pendiente de confirmar): usa la documentación oficial. No instales skills
+nuevas ni el servidor MCP de AWS.
 
 ## Decisiones abiertas
 
@@ -50,8 +84,9 @@ Clasifica cada una que afecte a la tarea:
 
 ### Stack
 
-- Java con Spring Boot y Maven en microservicios; Python en Lambdas; React con Vite en apps;
-  PostgreSQL, Docker, Terraform y GitHub Actions.
+- Java 25 con Spring Boot y Maven en microservicios; Python en Lambdas; React con Vite en apps;
+  PostgreSQL, Docker, Terraform y GitHub Actions. Las versiones exactas están en
+  `docs/10-equipo/acuerdos.md`.
 - No cambies el stack. Fija las versiones y confirma las disponibles en la documentación oficial.
 
 ### Arquitectura

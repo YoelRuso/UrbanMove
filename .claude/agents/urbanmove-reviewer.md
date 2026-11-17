@@ -54,6 +54,10 @@ Revisa por este orden de prioridad:
 2. **Requisitos y límites:** lo que pide la tarea, la ficha y el enunciado. Acceso a la base de datos
    de otro servicio, servicios fusionados que no pueden fusionarse (§4.1), Data Lake usado como base
    transaccional o analítica que bloquea operaciones (§7.2, §8).
+   Los servicios son hexagonales (base: Opción 1 de `docs/01-arquitectura/diagramas/`): señala si
+   `domain` o `application` importan Spring, JPA o AWS, si un adaptador contiene lógica de negocio o
+   si una dependencia va hacia fuera. Es un criterio de diseño, no un mínimo del enunciado: márcalo
+   como `Importante` solo si provoca un fallo concreto o impide probar el dominio sin infraestructura.
 3. **Eventos y fallos parciales:** sobre del evento completo (§6), consumidores idempotentes, pérdida
    de eventos, reintentos, DLQ, timeouts, comportamiento si otro servicio está caído y propagación de
    la correlación (§7, §10).
