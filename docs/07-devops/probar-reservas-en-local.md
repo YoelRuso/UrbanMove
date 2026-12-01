@@ -42,6 +42,9 @@ python dev/disponibilidad_falsa.py
 Está listo cuando aparece `Started ReservationsApplication`. La validez de 20 segundos permite ver la
 expiración sin esperar 15 minutos.
 
+Si falla con `Could not find a valid Docker environment`, Docker no está arrancado: abre Docker
+Desktop, espera a que `docker info` responda y vuelve a lanzar el comando.
+
 ## Peticiones
 
 Con Git Bash. En PowerShell, usar `curl.exe` en lugar de `curl`.
