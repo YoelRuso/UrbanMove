@@ -57,3 +57,6 @@ npm-debug.log*
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Material de vídeo: se queda en local, no se sube al repositorio
+/video/
