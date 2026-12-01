@@ -124,3 +124,4 @@ recrearla con `docker compose down -v`.
 - [viajes.md](viajes.md)
 - [expiracion-de-reservas.md](../04-lambdas/expiracion-de-reservas.md)
 - [flujo-usuario.md](../09-flujos/flujo-usuario.md)
+- [probar-reservas-en-local.md](../07-devops/probar-reservas-en-local.md)
