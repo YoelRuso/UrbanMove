@@ -18,9 +18,13 @@ import java.time.Duration;
 @Configuration(proxyBeanMethods = false)
 class ReservationConfig {
 
+    /**
+     * Reloj con precisión de microsegundos, la misma que {@code TIMESTAMPTZ} de PostgreSQL. Así la
+     * reserva que devuelve una escritura tiene las mismas horas que cuando se vuelve a leer.
+     */
     @Bean
     Clock clock() {
-        return Clock.systemUTC();
+        return Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000));
     }
 
     @Bean
