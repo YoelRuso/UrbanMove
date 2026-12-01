@@ -29,6 +29,8 @@ class ReservationConfig {
                                             PlatformTransactionManager txManager,
                                             @Value("${urbanmove.reservations.validity}") Duration validity) {
         ReservationService service = new ReservationService(reservations, resources, events, clock, validity);
-        return new TransactionalReservationUseCases(service, new TransactionTemplate(txManager));
+        TransactionTemplate readOnly = new TransactionTemplate(txManager);
+        readOnly.setReadOnly(true);
+        return new TransactionalReservationUseCases(service, new TransactionTemplate(txManager), readOnly);
     }
 }

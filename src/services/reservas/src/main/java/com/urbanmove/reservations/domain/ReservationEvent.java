@@ -9,9 +9,10 @@ import java.util.Objects;
  */
 public record ReservationEvent(String type, ReservationId reservationId, Instant occurredAt) {
 
-    /** Nombres candidatos del catálogo (§6). El productor de cada uno sigue pendiente de decisión. */
+    /** Nombres del catálogo (§6) que publica Reservas según la propuesta de contratos. */
     public static final String VEHICLE_RESERVED = "VehicleReserved";
     public static final String RESERVATION_CANCELLED = "ReservationCancelled";
+    public static final String RESERVATION_EXPIRED = "ReservationExpired";
 
     public ReservationEvent {
         Objects.requireNonNull(type, "type");

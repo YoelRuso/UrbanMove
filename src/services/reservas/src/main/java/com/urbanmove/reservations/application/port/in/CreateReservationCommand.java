@@ -1,15 +1,14 @@
 package com.urbanmove.reservations.application.port.in;
 
 import com.urbanmove.reservations.domain.ResourceId;
-import com.urbanmove.reservations.domain.UserId;
 
 import java.util.Objects;
 
-/** Datos de entrada para crear una reserva. */
-public record CreateReservationCommand(UserId userId, ResourceId resourceId) {
+/** Datos de entrada para crear una reserva. El usuario sale siempre de {@link Requester}, nunca del cuerpo. */
+public record CreateReservationCommand(Requester requester, ResourceId resourceId) {
 
     public CreateReservationCommand {
-        Objects.requireNonNull(userId, "userId");
+        Objects.requireNonNull(requester, "requester");
         Objects.requireNonNull(resourceId, "resourceId");
     }
 }
