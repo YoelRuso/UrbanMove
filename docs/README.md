@@ -43,6 +43,7 @@ Los agentes de IA siguen además `CLAUDE.md` y `.claude/agents/`, en la raíz de
 | Hacer commits, ramas o PR | [commits.md](06-estandares/commits.md), [git-y-pull-requests.md](06-estandares/git-y-pull-requests.md) |
 | Desplegar o crear infraestructura | [infraestructura.md](07-devops/infraestructura.md), [despliegue.md](07-devops/despliegue.md), [limpieza-de-recursos.md](07-devops/limpieza-de-recursos.md) |
 | Levantar el sistema en local | [entorno-local.md](07-devops/entorno-local.md) |
+| Decidir los contratos compartidos (eventos, API, autenticación, estados) | [propuesta-de-contratos.md](10-equipo/propuesta-de-contratos.md), que enlaza el detalle de cada propuesta |
 | Registrar una decisión arquitectónica | [08-adr/README.md](08-adr/README.md), [_plantilla.md](08-adr/_plantilla.md) |
 | Preparar la demo o la defensa | [09-flujos](09-flujos/flujo-usuario.md), [rubrica.md](00-proyecto/rubrica.md), [requisitos-minimos.md](00-proyecto/requisitos-minimos.md), [11-evidencias/README.md](11-evidencias/README.md) |
 | Redactar el PDF final | [entregables.md](00-proyecto/entregables.md), [11-evidencias/README.md](11-evidencias/README.md), [reparto.md](10-equipo/reparto.md) |
