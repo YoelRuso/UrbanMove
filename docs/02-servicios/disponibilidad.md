@@ -25,28 +25,32 @@ y mantenimiento.
 
 El conjunto de recursos reservables en cada momento, por zona.
 
-> PENDIENTE: decidir si Disponibilidad es el dueño del estado operativo del recurso (ver [estados-recurso.md](../01-arquitectura/estados-recurso.md)).
+Es dueña del **estado operativo del recurso** y valida sus transiciones
+([ADR 0005](../08-adr/0005-disponibilidad-duena-del-estado-operativo.md),
+[estados-recurso.md](../01-arquitectura/estados-recurso.md)).
 
 ## 4. API
 
-> PENDIENTE: definir endpoints para consultar recursos disponibles por zona y tipo.
+Solo lectura: listar los recursos reservables por zona y tipo, y consultar un recurso. Endpoints en
+[apis-de-servicios.md](apis-de-servicios.md#disponibilidad). El estado cambia solo por eventos.
 
 ## 5. Eventos que publica
 
-> PENDIENTE: decidir qué eventos publica, si alguno.
+Ninguno en la versión 1 ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
 
 ## 6. Eventos que consume
 
-Es probable que tenga que reaccionar a eventos que cambian la disponibilidad: `VehicleReserved`,
-`ReservationCancelled`, `ReservationExpired`, `RideStarted`, `RideFinished`,
-`VehicleBatteryLow`, `VehicleWithdrawnForMaintenance`, `VehicleReturnedToService` y
-`VehiclePurchased`. El enunciado no lo indica explícitamente.
-
-> PENDIENTE: decidir qué eventos consume y la transición que provoca cada uno.
+`VehiclePurchased`, `VehicleReserved`, `ReservationCancelled`, `ReservationExpired`, `RideStarted`,
+`RideFinished`, `VehicleBatteryLow`, `VehicleWithdrawnForMaintenance` y `VehicleReturnedToService`
+([catálogo](../03-eventos/README.md)). La transición que provoca cada uno está en
+[estados-recurso.md](../01-arquitectura/estados-recurso.md); las de mantenimiento y batería siguen
+abiertas allí.
 
 ## 7. Dependencias de otros servicios
 
-> PENDIENTE: definir si Reservas o Viajes consultan a Disponibilidad de forma síncrona antes de reservar o iniciar un viaje.
+No depende de otros servicios. Reservas la consulta antes de reservar y Viajes antes de iniciar un
+viaje sin reserva, de forma síncrona
+([apis-de-servicios.md](apis-de-servicios.md#llamadas-síncronas-entre-servicios)).
 
 ## 8. Almacenamiento
 
@@ -56,7 +60,9 @@ PostgreSQL, con una base de datos propia ([acuerdos.md](../10-equipo/acuerdos.md
 
 - Participa en "cómo se evita reservar dos veces el mismo recurso" (§18).
 
-> PENDIENTE: decidir el mecanismo de concurrencia entre Disponibilidad y Reservas.
+- La doble reserva la impide la restricción única parcial de Reservas. Disponibilidad es una
+  proyección con consistencia eventual y no tiene que impedirla
+  ([estado-y-reservas.md](../01-arquitectura/estado-y-reservas.md)).
 
 ## 10. Relacionado
 

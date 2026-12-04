@@ -40,7 +40,7 @@ Nivel de batería, última ubicación, kilómetros y número de usos desde la ú
 
 ## 6. Eventos que consume
 
-> PENDIENTE: decidir si consume `RideFinished` u otros eventos para contar usos y kilómetros.
+`RideFinished`, para contar usos y kilómetros si el servicio se implementa ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
 
 ## 7. Dependencias de otros servicios
 

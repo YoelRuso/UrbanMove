@@ -28,15 +28,20 @@ estado administrativo.
 Activo: identificador, tipo (bicicleta o patinete), fecha de compra, modelo y estado
 administrativo.
 
-> PENDIENTE: definir los valores del "estado administrativo" y su relación con los estados de [estados-recurso.md](../01-arquitectura/estados-recurso.md).
+El estado administrativo vale `ACTIVE` en la versión 1 y es independiente del estado operativo, que
+es de [Disponibilidad](disponibilidad.md)
+([ADR 0005](../08-adr/0005-disponibilidad-duena-del-estado-operativo.md)).
 
 ## 4. API
 
-> PENDIENTE: definir endpoints de consulta y alta de activos.
+Solo consulta de activos, para `MAINTENANCE` y `ADMIN`: el alta llega por `VehiclePurchased`, así que
+no hay `POST`. Endpoints en [apis-de-servicios.md](apis-de-servicios.md#inventario).
 
 ## 5. Eventos que publica
 
-> PENDIENTE: decidir si publica eventos (p. ej. al dar de baja un recurso, `RETIRED`).
+Ninguno en la versión 1 ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
+
+> PENDIENTE: decidir si publica un evento al dar de baja un recurso (`RETIRED`).
 
 ## 6. Eventos que consume
 
@@ -46,7 +51,7 @@ administrativo.
 
 ## 7. Dependencias de otros servicios
 
-> PENDIENTE: definir las dependencias.
+Ninguna síncrona: solo recibe `VehiclePurchased` por el bus.
 
 ## 8. Almacenamiento
 

@@ -30,13 +30,13 @@ Datos de usuario y preferencias, incluido el estado de baja lógica.
 
 ## 5. Eventos que publica
 
-`UserRegistered` ("Alta de usuario y creación de perfil") está relacionado con este servicio.
+`UserRegistered` lo publica [Identidad](identidad.md), no Perfiles ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
 
-> PENDIENTE: decidir si `UserRegistered` lo publica Perfiles o Identidad, y si la baja lógica emite un evento.
+> PENDIENTE: decidir si la baja lógica emite un evento.
 
 ## 6. Eventos que consume
 
-> PENDIENTE: decidir si el perfil se crea consumiendo `UserRegistered` o con una llamada síncrona.
+`UserRegistered`: crea el perfil del usuario nuevo ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
 
 ## 7. Dependencias de otros servicios
 
