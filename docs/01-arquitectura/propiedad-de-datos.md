@@ -32,10 +32,14 @@ La tabla recoge las entidades que se desprenden de la responsabilidad de cada se
 | Eventos raw/trusted/curated | Capa analítica ([Data Lake](../05-datos/data-lake.md)) | §8.1 | PENDIENTE |
 | Data marts | Capa analítica ([data-marts.md](../05-datos/data-marts.md)) | §8.2 | PENDIENTE |
 
-> PENDIENTE: decidir qué servicio es dueño del **estado operativo del recurso** (AVAILABLE, RESERVED, IN_USE...). El enunciado reparte información sobre el recurso entre Inventario ("estado administrativo"), Disponibilidad ("qué recursos pueden reservarse") y Órdenes de mantenimiento, sin decir cuál manda. Ver [estados-recurso.md](estados-recurso.md).
+El **estado operativo del recurso** (`AVAILABLE`, `RESERVED`, `IN_USE`...) es de Disponibilidad, que
+lo mantiene a partir de los eventos. Inventario guarda el activo y su estado administrativo. Acordado
+el 4 de diciembre de 2026: ver el
+[ADR 0005](../08-adr/0005-disponibilidad-duena-del-estado-operativo.md) y
+[estados-recurso.md](estados-recurso.md).
 
 Cada servicio con estado tiene su propia base de datos PostgreSQL ([acuerdos.md](../10-equipo/acuerdos.md)).
-Una sola instancia RDS compartida, con un usuario por servicio, es una propuesta sin aceptar
+Una sola instancia RDS compartida, con un usuario por servicio, está aceptada
 ([ADR 0003](../08-adr/0003-una-instancia-rds-con-una-base-de-datos-por-servicio.md)).
 
 > PENDIENTE: completar la columna "Tabla / almacén" con el nombre de la base de datos y las tablas principales de cada servicio.

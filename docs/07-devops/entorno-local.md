@@ -27,7 +27,7 @@ responsable: Joel
 
 > PENDIENTE: definir los scripts de inicialización y las semillas (zonas, recursos, usuarios de prueba).
 
-- **PostgreSQL (propuesta sin aceptar):** se usaría el RDS de LocalStack, creado con el mismo
+- **PostgreSQL (ADR 0003, aceptado):** se usa el RDS de LocalStack, creado con el mismo
   Terraform que en AWS, con una instancia y una base de datos por servicio
   ([ADR 0003](../08-adr/0003-una-instancia-rds-con-una-base-de-datos-por-servicio.md)).
   LocalStack arranca un contenedor PostgreSQL real a través del socket de Docker.

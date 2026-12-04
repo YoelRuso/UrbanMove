@@ -12,27 +12,35 @@ responsable: Joel
 
 Libera un recurso si una reserva no se confirma en el tiempo establecido.
 
+Acordado el 4 de diciembre de 2026: ver
+[estado-y-reservas.md](../01-arquitectura/estado-y-reservas.md).
+
 ## Disparador
 
-> PENDIENTE: decidir el disparador (programado, retraso en cola, TTL de base de datos, evento `VehicleReserved`...).
+Programado cada minuto con EventBridge Scheduler.
 
 ## Entrada
 
-> PENDIENTE: definir los eventos o datos de entrada.
+Ninguna: la Lambda no lee eventos ni datos de Reservas.
 
 ## Salida y efectos
 
-`ReservationExpired` ("Reserva liberada automáticamente por timeout") está relacionado.
+Llama a `POST /internal/v1/reservations/expire` de [Reservas](../02-servicios/reservas.md) con un
+token de rol `SYSTEM`. Reservas expira las reservas vencidas y publica `ReservationExpired` por su
+outbox; la Lambda no publica eventos ni escribe en datos de otro servicio.
 
-> PENDIENTE: decidir si la Lambda publica `ReservationExpired`, llama a Reservas para que expire la reserva, o ambas cosas.
+> PENDIENTE: decidir cómo obtiene la Lambda su token `SYSTEM` (cliente de servicio en Identidad o clave en Secrets Manager).
 
 ## Parámetros
 
-> PENDIENTE: fijar el tiempo de expiración de una reserva no confirmada.
+Una reserva expira a los 15 minutos de crearse, valor configurable en Reservas. Puede tardar hasta un
+minuto más en liberarse.
 
 ## Idempotencia y errores
 
-> PENDIENTE: definir cómo se evita expirar una reserva ya confirmada o ya usada (condición de carrera con la confirmación o con `RideStarted`).
+Solo expiran las reservas en `CREATED`. Reservas cambia el estado con una actualización condicional
+(`WHERE status = 'CREATED'`), así que una reserva confirmada o usada al mismo tiempo no se expira. Si
+la llamada falla, la siguiente ejecución, un minuto después, expira lo pendiente.
 
 ## Notas
 

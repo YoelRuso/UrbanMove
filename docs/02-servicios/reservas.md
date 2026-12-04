@@ -22,30 +22,35 @@ Crea, confirma, cancela y expira reservas. Controla que un recurso no se reserve
 
 ## 3. Datos de los que es dueño
 
-Reserva: usuario, recurso, estado (creada, confirmada, cancelada, expirada) y tiempos.
-
-> PENDIENTE: definir el modelo de datos de la reserva y sus estados formales.
+Reserva: `id`, `userId`, `resourceId`, `zoneId`, `status`, `createdAt`, `expiresAt`, `confirmedAt` y
+`cancelledAt`. Estados `CREATED`, `CONFIRMED`, `CANCELLED`, `EXPIRED` y `USED`; una reserva está
+activa en `CREATED` y `CONFIRMED`. Acordado el 4 de diciembre de 2026: ver
+[estado-y-reservas.md](../01-arquitectura/estado-y-reservas.md).
 
 ## 4. API
 
-> PENDIENTE: definir endpoints para crear, confirmar, cancelar y consultar reservas.
+Crear, consultar, listar, confirmar y cancelar reservas, y un endpoint interno de expiración para la
+Lambda. Endpoints, roles y errores en [apis-de-servicios.md](apis-de-servicios.md#reservas).
 
 ## 5. Eventos que publica
 
 Eventos del catálogo relacionados con esta responsabilidad: `VehicleReserved`,
 `ReservationCancelled` y `ReservationExpired`.
 
-> PENDIENTE: confirmar qué eventos publica Reservas. En concreto, decidir si `ReservationExpired` lo publica Reservas o la Lambda de expiración.
-
-> PENDIENTE: decidir si la confirmación de una reserva emite evento (no existe en el catálogo).
+Publica los tres por su outbox, también `ReservationExpired`. Confirmar no emite evento: no está en
+el catálogo y nadie lo consume. Payloads en
+[contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md).
 
 ## 6. Eventos que consume
 
-> PENDIENTE: decidir si consume `RideStarted` (para cerrar la reserva) u otros eventos.
+`RideStarted`, que pasa la reserva a `USED` cuando el viaje se inicia con reserva.
 
 ## 7. Dependencias de otros servicios
 
-> PENDIENTE: definir la dependencia con Disponibilidad y su comportamiento ante fallo o timeout.
+Al crear, consulta `GET /api/v1/availability/{resourceId}` de [Disponibilidad](disponibilidad.md).
+Timeouts de 1 s de conexión y 2 s de lectura, 2 reintentos (es un GET) y circuit breaker. Si
+Disponibilidad no responde, falla cerrado: 503 `AVAILABILITY_UNREACHABLE` y no se reserva
+([estandares-transversales.md](../06-estandares/estandares-transversales.md)).
 
 ## 8. Almacenamiento
 
@@ -74,15 +79,17 @@ Cambiará cuando se decida el modelo de datos (§3).
     los adaptadores.
 - Lo implementado en el esqueleto es provisional: transiciones de estado, eventos `VehicleReserved` al
   crear y `ReservationCancelled` al cancelar, y validez de 15 minutos (`urbanmove.reservations.validity`).
-  Los PENDIENTE de esta ficha siguen abiertos.
+  Falta adaptarlo a lo acordado.
 - Debe poder escalar horizontalmente (§7.2).
 - Candidato a vista de componentes en el PDF (§4.2) y a diagrama de secuencia de reserva.
-- La expiración la ejecuta la Lambda [Expiración de reservas](../04-lambdas/expiracion-de-reservas.md)
-  si se elige como obligatoria.
+- La expiración la dispara cada minuto la Lambda
+  [Expiración de reservas](../04-lambdas/expiracion-de-reservas.md), que llama al endpoint interno.
 - Preguntas de defensa: cómo se evita la doble reserva y qué ocurre cuando una reserva caduca
   (§18).
 
-> PENDIENTE: decidir el mecanismo contra la doble reserva y el tiempo de expiración.
+- Doble reserva: restricción única parcial sobre el recurso, solo para reservas activas. Expiración a
+  los 15 minutos de crearse, configurable. Acordado el 4 de diciembre de 2026
+  ([estado-y-reservas.md](../01-arquitectura/estado-y-reservas.md)).
 
 ## 10. Relacionado
 
