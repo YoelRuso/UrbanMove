@@ -24,19 +24,22 @@ class Handler(BaseHTTPRequestHandler):
         if not self.path.startswith(PREFIX):
             self._send(404, None)
             return
-        resource_id = self.path[len(PREFIX):]
+        resource_id = self.path[len(PREFIX) :]
         if resource_id.startswith("00000000"):
             self._send(404, None)
         elif resource_id.startswith("99999999"):
             self._send(500, None)
         else:
             reservable = not resource_id.startswith("11111111")
-            self._send(200, {
-                "resourceId": resource_id,
-                "reservable": reservable,
-                "state": "AVAILABLE" if reservable else "REPAIRING",
-                "zoneId": ZONE_ID,
-            })
+            self._send(
+                200,
+                {
+                    "resourceId": resource_id,
+                    "reservable": reservable,
+                    "state": "AVAILABLE" if reservable else "REPAIRING",
+                    "zoneId": ZONE_ID,
+                },
+            )
 
     def _send(self, status, body):
         data = json.dumps(body).encode() if body is not None else b""
