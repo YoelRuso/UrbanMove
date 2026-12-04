@@ -1,12 +1,12 @@
 ---
 tipo: adr
-estado: borrador
+estado: revisado
 responsable: Joel
 ---
 
 # ADR 0003: Una instancia RDS con una base de datos por servicio
 
-- **Estado:** propuesto
+- **Estado:** aceptado (4 de diciembre de 2026)
 - **Fecha:** 2026-10-27
 - **Autores:** Joel
 

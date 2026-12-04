@@ -1,12 +1,12 @@
 ---
 tipo: adr
-estado: borrador
+estado: revisado
 responsable: Joel
 ---
 
 # ADR 0002: Bus de eventos con SNS y SQS
 
-- **Estado:** propuesto
+- **Estado:** aceptado (4 de diciembre de 2026)
 - **Fecha:** 2026-10-27
 - **Autores:** Joel
 
@@ -79,6 +79,11 @@ colas, reintentos, DLQ, idempotencia y persistencia previa de eventos críticos.
 
 > PENDIENTE: decidir qué flujos necesitan orden por recurso (y por tanto FIFO).
 
-> PENDIENTE: decidir el disparador de la expiración de reservas: una programación puntual de EventBridge Scheduler por reserva, o una cola SQS con retardo (máximo 15 minutos).
+Expiración de reservas: una Lambda programada cada minuto con EventBridge Scheduler llama a un
+endpoint interno de Reservas, que publica `ReservationExpired` por su outbox (ver
+[estado-y-reservas.md](../01-arquitectura/estado-y-reservas.md)).
 
-> PENDIENTE: fijar el número de reintentos antes de pasar a la DLQ (`maxReceiveCount`) y el tiempo de visibilidad.
+Reintentos antes de la DLQ: `maxReceiveCount = 3`. Nombres de tópicos, colas y DLQ en
+[contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md).
+
+> PENDIENTE: fijar el tiempo de visibilidad de las colas cuando haya un consumidor real.
