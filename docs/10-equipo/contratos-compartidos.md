@@ -43,9 +43,11 @@ Aprobar el contrato no prueba que funcione. Sigue sin comprobar:
   Resilience4j no se ha comprobado con Spring Boot 4.1.
 - Cognito no se ha comprobado en LocalStack ni en AWS Academy; por eso se descartó.
 
-## Siguiente paso
+## Contratos en el código
 
-Crear `src/contracts/` con un JSON Schema por evento y un OpenAPI por servicio, en un PR aparte.
+Los esquemas de los 13 eventos y los OpenAPI de Reservas, Viajes, Disponibilidad, Inventario, Zonas
+e Identidad están en [src/contracts/](../../src/contracts/README.md). Ese README recoge los detalles que
+hubo que concretar al escribirlos y que confirman sus responsables.
 
 ## Relacionado
 

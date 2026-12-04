@@ -11,7 +11,8 @@ sección "API". Cubre los
 servicios de Joel (Reservas, Viajes, Disponibilidad, Inventario y Zonas) y el mínimo de Identidad del
 que dependen todos. Sigue las convenciones de
 [estandares-transversales.md](../06-estandares/estandares-transversales.md).
-Cada tabla se convertirá en un `openapi.yaml` en `src/contracts/api/`.
+Cada tabla tiene su OpenAPI en [src/contracts/api/](../../src/contracts/api/); si no coinciden, se
+corrigen los dos en el mismo cambio.
 
 Roles: `USER`, `MAINTENANCE`, `ADMIN` y `SYSTEM` (llamadas internas, como la de la Lambda de expiración).
 
