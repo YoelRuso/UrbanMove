@@ -31,11 +31,18 @@ mantenimiento hasta los eventos y los data marts.
 
 ## Normas
 
-> PENDIENTE: definir el formato de log estructurado (campos obligatorios: timestamp, nivel, servicio, correlación...).
+Acordadas por el grupo el 4 de diciembre de 2026 (detalle en
+[estandares-transversales.md](estandares-transversales.md)):
 
-> PENDIENTE: elegir la herramienta de logs y métricas (CloudWatch u otra) y decidir si hay trazas distribuidas.
-
-> PENDIENTE: definir los nombres y dimensiones de las métricas mínimas.
+- **Formato:** JSON por la salida estándar, con los logs estructurados de Spring Boot. Campos
+  obligatorios `timestamp`, `level`, `service`, `correlationId` y `message`; cuando apliquen,
+  `eventId`, `eventType`, `reservationId`, `rideId` y `resourceId`.
+- **Correlación:** un filtro común guarda el `X-Correlation-Id` en el MDC.
+- **Herramienta:** CloudWatch al desplegar y `docker compose logs` en local. Sin trazas distribuidas
+  en la versión 1.
+- **Métricas mínimas** (Micrometer, etiqueta `service`): `reservations_created_total`,
+  `rides_started_total`, `rides_finished_total`, `resources_available` por zona y
+  `maintenance_orders_open`.
 
 > PENDIENTE: definir alarmas, si las hay.
 

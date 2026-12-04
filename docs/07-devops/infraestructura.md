@@ -12,12 +12,12 @@ responsable: PENDIENTE
 |---|---|---|
 | Contenedores | ECS, App Runner, Kubernetes, Docker Compose o alternativa justificada | Docker Compose en local. En AWS: propuesta ECS Fargate con imágenes en ECR (pendiente de confirmar) |
 | Lambdas | SAM, CDK, Terraform, Serverless Framework o scripts reproducibles | Terraform |
-| Eventos | SQS, SNS, EventBridge, Kafka, RabbitMQ o equivalente | Propuesta sin aceptar: SNS + SQS con DLQ por cola, y EventBridge Scheduler para las tareas programadas ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)). En el sandbox solo se ha probado crear reglas programadas |
+| Eventos | SQS, SNS, EventBridge, Kafka, RabbitMQ o equivalente | Aceptado: SNS + SQS con DLQ por cola, y EventBridge Scheduler para las tareas programadas ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)). En el sandbox solo se ha probado crear reglas programadas |
 | Data Lake | S3, LocalStack, MinIO o almacenamiento particionado reproducible | Propuesta sin aceptar: S3 (LocalStack en local). Ver [data-lake.md](../05-datos/data-lake.md) |
 | Infraestructura como código | Terraform, CloudFormation, SAM, CDK o scripts versionados | Terraform |
 | Escalado | Configuración de escalado horizontal, concurrencia o réplicas | PENDIENTE |
 | Detección de fallos | Health checks, reinicios automáticos o alarmas | PENDIENTE |
-| Bases de datos de los servicios | No especificado | Acordado: PostgreSQL con una base de datos por servicio con estado. Propuesta sin aceptar: una sola instancia RDS con un usuario por servicio ([ADR 0003](../08-adr/0003-una-instancia-rds-con-una-base-de-datos-por-servicio.md)) |
+| Bases de datos de los servicios | No especificado | Acordado: PostgreSQL con una base de datos por servicio con estado. Aceptado: una sola instancia RDS con un usuario por servicio ([ADR 0003](../08-adr/0003-una-instancia-rds-con-una-base-de-datos-por-servicio.md)) |
 
 ## Stack acordado
 

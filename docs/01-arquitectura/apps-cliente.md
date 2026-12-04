@@ -67,9 +67,15 @@ se completan y se cuida el diseño (ver [acuerdos.md](../10-equipo/acuerdos.md))
 
 > PENDIENTE: decidir la fuente de cada indicador del dashboard (eventos, data marts, métricas o combinación) y justificarla.
 
-> PENDIENTE: decidir cómo se autentican y se separan los roles de cada app (ver [identidad.md](../02-servicios/identidad.md)).
+**Acordado el 4 de diciembre de 2026** ([estandares-transversales.md](../06-estandares/estandares-transversales.md)):
 
-> PENDIENTE: decidir si las apps llaman directamente a los servicios o a través de un gateway o BFF.
+- Las tres apps inician sesión en [Identidad](../02-servicios/identidad.md) y envían el JWT en
+  `Authorization: Bearer`. Los roles (`USER`, `MAINTENANCE`, `ADMIN`) los comprueba cada servicio
+  ([ADR 0004](../08-adr/0004-autenticacion-con-jwt-propio.md)).
+- Sin gateway ni BFF en la versión 1: las apps llaman directamente a cada servicio, con CORS para el
+  origen de la app.
+
+> PENDIENTE: decidir qué rol necesita cada app (p. ej. si el dashboard usa `ADMIN` o uno propio).
 
 ## Relacionado
 
