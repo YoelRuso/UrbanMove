@@ -1,0 +1,240 @@
+# Integración continua de UrbanMove (§10). Se ejecuta en cada PR hacia develop o main y en cada push
+# a esas ramas. Detecta solo los microservicios (src/services/<servicio>/pom.xml) y las Lambdas
+# (src/lambdas/<lambda>/ con requirements.txt o pyproject.toml): un servicio nuevo entra en el
+# pipeline sin tocar este fichero. Explicación y decisiones en docs/07-devops/pipeline.md.
+
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+# Solo lectura: ningún job necesita escribir en el repositorio ni usa secretos.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Versiones fijadas de las herramientas. Las imágenes van por digest para que no cambien sin un PR.
+  JAVA_VERSION: "25"
+  PYTHON_VERSION: "3.14"
+  TERRAFORM_VERSION: "1.16.6"
+  RUFF_VERSION: "0.17.6"
+  PYTEST_VERSION: "9.2.0"
+  HADOLINT_IMAGE: hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
+  ACTIONLINT_IMAGE: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+
+jobs:
+  discover:
+    name: Detectar servicios y Lambdas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      services: ${{ steps.find.outputs.services }}
+      lambdas: ${{ steps.find.outputs.lambdas }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: find
+        name: Buscar proyectos
+        run: |
+          # Lista en JSON los nombres de las carpetas que contienen alguno de los ficheros dados.
+          # Solo se aceptan nombres en minúsculas, cifras y guiones, como pide el vault.
+          list() {
+            local root="$1"; shift
+            [ -d "$root" ] || { echo '[]'; return; }
+            for marker in "$@"; do
+              find "$root" -mindepth 2 -maxdepth 2 -name "$marker" -printf '%h\n'
+            done | xargs -r -n1 basename | sort -u | grep -E '^[a-z0-9-]+$' | jq -R . | jq -cs .
+          }
+          services=$(list src/services pom.xml)
+          lambdas=$(list src/lambdas requirements.txt pyproject.toml)
+          echo "Servicios: $services"
+          echo "Lambdas: $lambdas"
+          echo "services=$services" >> "$GITHUB_OUTPUT"
+          echo "lambdas=$lambdas" >> "$GITHUB_OUTPUT"
+
+  java:
+    name: Servicio ${{ matrix.service }}
+    needs: discover
+    if: needs.discover.outputs.services != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.discover.outputs.services) }}
+    defaults:
+      run:
+        working-directory: src/services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+          cache-dependency-path: src/services/${{ matrix.service }}/pom.xml
+      - name: Tests (unitarios, de integración con Testcontainers y de contrato)
+        run: ./mvnw -B -ntp verify
+      - name: Análisis estático con PMD
+        run: ./mvnw -B -ntp pmd:check
+      - name: Guardar los informes de tests
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests-${{ matrix.service }}
+          path: |
+            src/services/${{ matrix.service }}/target/surefire-reports/
+            src/services/${{ matrix.service }}/target/pmd.xml
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Revisar el Dockerfile con hadolint
+        if: hashFiles(format('src/services/{0}/Dockerfile', matrix.service)) != ''
+        run: docker run --rm -i "$HADOLINT_IMAGE" < Dockerfile
+      - name: Construir la imagen
+        if: hashFiles(format('src/services/{0}/Dockerfile', matrix.service)) != ''
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: docker build -t "urbanmove/${SERVICE}:${GITHUB_SHA}" .
+
+  lambdas:
+    name: Lambda ${{ matrix.lambda }}
+    needs: discover
+    if: needs.discover.outputs.lambdas != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        lambda: ${{ fromJSON(needs.discover.outputs.lambdas) }}
+    defaults:
+      run:
+        working-directory: src/lambdas/${{ matrix.lambda }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Instalar dependencias
+        run: |
+          python -m pip install "ruff==$RUFF_VERSION" "pytest==$PYTEST_VERSION"
+          if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
+          if [ -f pyproject.toml ]; then python -m pip install .; fi
+      - name: Lint y formato con ruff
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Tests
+        run: |
+          if [ -d tests ]; then
+            python -m pytest
+          else
+            echo "::warning::La Lambda no tiene carpeta tests/"
+          fi
+
+  contracts:
+    name: Contratos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: src/contracts/tools/requirements.txt
+      - name: Validar esquemas de eventos, ejemplos y OpenAPI
+        run: |
+          python -m pip install -r src/contracts/tools/requirements.txt
+          python src/contracts/tools/validate_contracts.py
+
+  lint:
+    name: Lint del repositorio
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Workflows de GitHub Actions (actionlint)
+        run: docker run --rm -v "$PWD:/repo" --workdir /repo "$ACTIONLINT_IMAGE" -color
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Python fuera de las Lambdas (ruff)
+        run: |
+          python -m pip install "ruff==$RUFF_VERSION"
+          ruff check src --exclude src/lambdas
+          ruff format --check src --exclude src/lambdas
+
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - name: Formato
+        run: terraform fmt -check -recursive -diff src/infra
+      - name: Validar cada configuración (sin backend ni credenciales)
+        run: |
+          find src/infra -name '*.tf' -not -path '*/.terraform/*' -printf '%h\n' | sort -u | while read -r dir; do
+            echo "== $dir"
+            terraform -chdir="$dir" init -backend=false -input=false -no-color > /dev/null
+            terraform -chdir="$dir" validate -no-color
+          done
+
+  secrets:
+    name: Secretos (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Buscar secretos en todo el historial
+        # --redact: si encuentra algo, el log no muestra el valor (§17).
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" "$GITLEAKS_IMAGE"
+          git /repo --redact --no-banner --exit-code 1
+
+  ci:
+    name: CI completo
+    # Un único check que resume los demás, para exigirlo en la protección de ramas cuando se active.
+    if: always()
+    needs: [discover, java, lambdas, contracts, lint, terraform, secrets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar el resultado de todos los jobs
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Resultados: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::Algún job ha terminado en '$result'"; exit 1 ;;
+            esac
+          done
