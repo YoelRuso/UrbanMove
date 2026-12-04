@@ -1,21 +1,20 @@
 ---
 tipo: evento
-estado: borrador
+estado: revisado
 responsable: Joel
 ---
 
-# Contratos de eventos (propuesto)
+# Contratos de eventos
 
-Propuesta de Joel para que el grupo la acepte o la cambie. **No está acordada**: las marcas
-`> PENDIENTE` de [sobre-comun.md](sobre-comun.md), del [catálogo](README.md) y de
-[eventos.md](../06-estandares/eventos.md) siguen abiertas hasta que el grupo decida. El índice de
-decisiones está en [propuesta-de-contratos.md](../10-equipo/propuesta-de-contratos.md).
+Acordado por el grupo (registrado el 4 de diciembre de 2026). [sobre-comun.md](sobre-comun.md), el
+[catálogo](README.md) y [eventos.md](../06-estandares/eventos.md) enlazan aquí. El índice de
+decisiones está en [contratos-compartidos.md](../10-equipo/contratos-compartidos.md).
 
 ## Sobre común
 
 Los seis campos que exige el enunciado (§6), más el contenido específico dentro de `payload`.
 
-| Campo | Formato propuesto | Para qué sirve |
+| Campo | Formato | Para qué sirve |
 |---|---|---|
 | `eventId` | UUID | Clave de idempotencia: el consumidor descarta los repetidos |
 | `eventType` | Nombre del catálogo, por ejemplo `VehicleReserved` | Enrutar y filtrar |
@@ -45,7 +44,7 @@ Los seis campos que exige el enunciado (§6), más el contenido específico dent
 
 El `correlationId` lo genera el primer servicio que reciba una petición sin cabecera
 `X-Correlation-Id`. Se propaga por esa cabecera en las llamadas síncronas y se copia en cada evento.
-No se proponen campos opcionales por ahora.
+No hay campos opcionales por ahora.
 
 ## Formato del contrato
 
@@ -55,27 +54,27 @@ No se proponen campos opcionales por ahora.
 | **JSON Schema por evento** | Se valida en Java y en las Lambdas de Python, y se versiona | Un fichero por evento |
 | AsyncAPI | Es una ampliación del enunciado (§15) | Más trabajo y lo menos urgente |
 
-Recomendación: JSON Schema en `src/contracts/events/<Evento>.v1.json`, con la tabla del catálogo como
+Se usa JSON Schema en `src/contracts/events/<Evento>.v1.json`, con la tabla del catálogo como
 índice. AsyncAPI se puede añadir después encima de esos esquemas.
 
 ## Nombres del bus
 
-Sobre el [ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md), que sigue propuesto.
+Sobre el [ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md).
 
-| Recurso | Convención propuesta | Ejemplo |
+| Recurso | Convención | Ejemplo |
 |---|---|---|
 | Tópico SNS | `urbanmove-<dominio>-events` | `urbanmove-reservas-events` |
 | Cola SQS de un consumidor | `<consumidor>-<dominio>-queue` | `disponibilidad-reservas-queue` |
 | DLQ de esa cola | `<consumidor>-<dominio>-dlq` | `disponibilidad-reservas-dlq` |
 | Reintentos antes de la DLQ | `maxReceiveCount = 3` | Valor del spike |
 
-El tiempo de visibilidad queda PENDIENTE hasta que haya un consumidor real.
+> PENDIENTE: fijar el tiempo de visibilidad de las colas cuando haya un consumidor real.
 
-## Catálogo propuesto
+## Catálogo
 
 La Lambda de ingesta analítica consume todos los eventos y por eso no aparece como consumidora.
 
-| Evento | Productor | Consumidores | Payload mínimo | Lo confirma |
+| Evento | Productor | Consumidores | Payload mínimo | Responsable |
 |---|---|---|---|---|
 | `UserRegistered` | Identidad | Perfiles | `userId`, `role` | Oussama y Sergio |
 | `VehiclePurchased` | Adquisiciones | Inventario, Disponibilidad | `resourceId`, `resourceType`, `model`, `purchasedAt`, `initialZoneId` | Oussama |
@@ -107,18 +106,17 @@ La Lambda de ingesta analítica consume todos los eventos y por eso no aparece c
 
 - Un evento de confirmación de reserva: no existe en el catálogo y nadie lo consume.
 - La baja definitiva del recurso (`RETIRED`) y las transiciones `CHARGING`, `REPAIRING` y
-  `READY_FOR_SERVICE`: siguen PENDIENTE hasta que se implemente Mantenimiento.
+  `READY_FOR_SERVICE`: siguen abiertas hasta que se implemente Mantenimiento.
 - El orden por recurso (FIFO): se decide solo si un flujo lo necesita.
 
 ## Sin comprobar
 
 El filtro por tipo de evento del ADR 0002 necesita `eventType` como atributo del mensaje SNS. No se ha
 comprobado cómo se comporta en LocalStack: el spike solo probó la entrega en bruto, no el filtro, el
-paso a la DLQ ni el relay del outbox. Los eventos de Identidad, Adquisiciones, Mantenimiento,
-Telemetría y Recolocación son propuestas para que sus responsables las confirmen.
+paso a la DLQ ni el relay del outbox.
 
 ## Relacionado
 
-- [propuesta-de-contratos.md](../10-equipo/propuesta-de-contratos.md)
+- [contratos-compartidos.md](../10-equipo/contratos-compartidos.md)
 - [sobre-comun.md](sobre-comun.md)
 - [README.md](README.md)

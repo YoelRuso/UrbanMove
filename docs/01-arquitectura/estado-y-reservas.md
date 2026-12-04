@@ -1,22 +1,20 @@
 ---
 tipo: proyecto
-estado: borrador
+estado: revisado
 responsable: Joel
 ---
 
-# Estado del recurso y estados de la reserva (propuesto)
+# Estado del recurso y estados de la reserva
 
-Propuesta de Joel. **No está acordada**: las marcas `> PENDIENTE` de
-[estados-recurso.md](estados-recurso.md), [propiedad-de-datos.md](propiedad-de-datos.md) y de las
-fichas de [Reservas](../02-servicios/reservas.md) y [Disponibilidad](../02-servicios/disponibilidad.md)
-siguen abiertas. Afecta a servicios de Joel, que informa a Oussama y a Sergio porque producen eventos
-que cambian el estado. El índice de decisiones está en
-[propuesta-de-contratos.md](../10-equipo/propuesta-de-contratos.md).
+Acordado por el grupo (registrado el 4 de diciembre de 2026). Afecta a servicios de Joel, pero
+Oussama y Sergio producen eventos que cambian el estado. El dueño del estado operativo está además en
+el [ADR 0005](../08-adr/0005-disponibilidad-duena-del-estado-operativo.md). El índice de decisiones
+está en [contratos-compartidos.md](../10-equipo/contratos-compartidos.md).
 
 ## Dueño del estado operativo del recurso
 
 El enunciado reparte la información entre Inventario, Disponibilidad y Mantenimiento sin decir quién
-manda. Recomendación: la opción B.
+manda. Se elige la opción B.
 
 | Opción | A favor | En contra |
 |---|---|---|
@@ -40,11 +38,12 @@ Solo las del flujo de usuario ([flujo-usuario.md](../09-flujos/flujo-usuario.md)
 | `RideFinished` | `IN_USE` | `AVAILABLE` |
 
 Las transiciones de mantenimiento (`CHARGING`, `REPAIRING`, `READY_FOR_SERVICE`, `RETIRED`) y las de
-batería baja siguen PENDIENTE hasta que se implementen sus servicios.
+batería baja siguen abiertas en [estados-recurso.md](estados-recurso.md) hasta que se implementen
+sus servicios.
 
 ## Mecanismo contra la doble reserva
 
-Recomendación: una restricción única parcial en PostgreSQL sobre el recurso, aplicada solo a las
+Se usa una restricción única parcial en PostgreSQL sobre el recurso, aplicada solo a las
 reservas activas. Es independiente de quién sea dueño del estado y se explica en una frase en la
 defensa (§18).
 
@@ -59,7 +58,7 @@ reservado.
 
 ## Estados de la reserva
 
-Se propone añadir `USED` a los cuatro que cita el enunciado (§3.1, §4.1), para que una reserva deje de
+Se añade `USED` a los cuatro que cita el enunciado (§3.1, §4.1), para que una reserva deje de
 estar activa cuando empieza el viaje. Reservas consume `RideStarted` y pasa la reserva a `USED`.
 
 | Estado | Significado | Siguientes estados |
@@ -82,10 +81,10 @@ con EventBridge Scheduler y llama a un endpoint interno de Reservas que expira l
 `ReservationExpired` lo publica Reservas, no la Lambda: ningún servicio escribe en los datos de otro y
 Reservas ya tiene el outbox. El coste es que una reserva puede tardar hasta un minuto en liberarse
 después de vencer. Con esto queda cerrado el disparador que el
-[ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md) deja PENDIENTE.
+[ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md) dejaba abierto.
 
 ## Relacionado
 
-- [propuesta-de-contratos.md](../10-equipo/propuesta-de-contratos.md)
+- [contratos-compartidos.md](../10-equipo/contratos-compartidos.md)
 - [estados-recurso.md](estados-recurso.md)
 - [reservas.md](../02-servicios/reservas.md)

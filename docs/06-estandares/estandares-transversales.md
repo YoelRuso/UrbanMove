@@ -1,22 +1,22 @@
 ---
 tipo: estandar
-estado: borrador
+estado: revisado
 responsable: Joel
 ---
 
-# Estándares transversales (propuestos)
+# Estándares transversales
 
-Propuesta de Joel para que el grupo la acepte o la cambie. **No está acordada**: las marcas
-`> PENDIENTE` de [api.md](api.md), [errores-y-resiliencia.md](errores-y-resiliencia.md),
-[logs-y-observabilidad.md](logs-y-observabilidad.md) y de las fichas de
-[Identidad](../02-servicios/identidad.md) siguen abiertas hasta que el grupo decida. El índice de
-decisiones está en [propuesta-de-contratos.md](../10-equipo/propuesta-de-contratos.md).
+Acordado por el grupo (registrado el 4 de diciembre de 2026). [api.md](api.md),
+[errores-y-resiliencia.md](errores-y-resiliencia.md),
+[logs-y-observabilidad.md](logs-y-observabilidad.md) y la ficha de
+[Identidad](../02-servicios/identidad.md) enlazan aquí. La autenticación está además en el
+[ADR 0004](../08-adr/0004-autenticacion-con-jwt-propio.md). El índice de decisiones está en [contratos-compartidos.md](../10-equipo/contratos-compartidos.md).
 
 ## Autenticación
 
 Identidad emite un JWT firmado con clave asimétrica (RS256) y cada servicio lo valida por su cuenta
 con la clave pública que Identidad publica en `/.well-known/jwks.json`. Ningún servicio llama a
-Identidad en cada petición.
+Identidad en cada petición. Se elige la primera opción de la tabla.
 
 | Opción | A favor | En contra |
 |---|---|---|
@@ -31,9 +31,9 @@ internas. En local, cada servicio puede activar un perfil `local` que acepta las
 
 ## Estilo de API, errores e idempotencia
 
-La rúbrica valora "APIs consistentes" (§16), así que se propone una sola convención.
+La rúbrica valora "APIs consistentes" (§16), así que se usa una sola convención.
 
-| Tema | Propuesta |
+| Tema | Acuerdo |
 |---|---|
 | Estilo y contrato | REST con JSON. Un OpenAPI 3.1 por servicio en `src/contracts/api/<servicio>.openapi.yaml` |
 | Rutas | `/api/v1/<recursos-en-plural>` y, para llamadas internas, `/internal/v1/...`. Nombres en inglés |
@@ -48,10 +48,10 @@ La rúbrica valora "APIs consistentes" (§16), así que se propone una sola conv
 ## Resiliencia entre servicios
 
 El enunciado pide al menos cuatro mecanismos de tolerancia a fallos (§7.1). Con el
-[ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md) ya hay cinco propuestos. Esta propuesta
-añade los tres que siguen PENDIENTE en `errores-y-resiliencia.md`.
+[ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md) ya hay cinco. Este acuerdo
+añade los tres que faltaban en [errores-y-resiliencia.md](errores-y-resiliencia.md).
 
-| Mecanismo | Propuesta | Dónde |
+| Mecanismo | Acuerdo | Dónde |
 |---|---|---|
 | Timeouts | Conexión 1 s y lectura 2 s | Toda llamada síncrona entre servicios |
 | Reintentos | 2 reintentos con espera creciente, solo en GET. Nunca en un POST sin `Idempotency-Key` | Reservas hacia Disponibilidad, y Viajes hacia Reservas y Zonas |
@@ -84,6 +84,6 @@ gateway más adelante sin cambiar los contratos, porque las rutas ya llevan `/ap
 
 ## Relacionado
 
-- [propuesta-de-contratos.md](../10-equipo/propuesta-de-contratos.md)
+- [contratos-compartidos.md](../10-equipo/contratos-compartidos.md)
 - [api.md](api.md)
 - [errores-y-resiliencia.md](errores-y-resiliencia.md)

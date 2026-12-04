@@ -54,6 +54,14 @@ Referencia a fecha de 2026-10-27, que hay que comprobar al crear el repositorio:
 Decidido el 15 de noviembre de 2026: se usa Java 25 (LTS más reciente, compatible con Spring
 Boot 4.1) en lugar de Java 21.
 
+## Contratos compartidos
+
+El grupo aprobó sin cambios la propuesta de contratos compartidos de Joel (registrado el 4 de
+diciembre de 2026): sobre y catálogo de eventos, nombres del bus, autenticación con JWT propio,
+estilo de API, resiliencia, logs y métricas, sin gateway en la versión 1, estado del recurso y de la
+reserva, y APIs de los servicios. Se aceptaron también los ADR 0001 a 0003. Las quince decisiones y
+sus enlaces están en [contratos-compartidos.md](contratos-compartidos.md).
+
 ## Calendario
 
 Planificación aproximada en sprints de dos semanas:
@@ -88,4 +96,5 @@ La defensa se espera en enero de 2027.
 ## Relacionado
 
 - [reparto.md](reparto.md)
+- [contratos-compartidos.md](contratos-compartidos.md)
 - [git-y-pull-requests.md](../06-estandares/git-y-pull-requests.md)

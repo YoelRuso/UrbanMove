@@ -1,21 +1,21 @@
 ---
 tipo: servicio
-estado: borrador
+estado: revisado
 responsable: Joel
 ---
 
-# APIs de los servicios (propuestas)
+# APIs de los servicios
 
-Propuesta de Joel para que el grupo la acepte o la cambie. **No está acordada**: las marcas
-`> PENDIENTE` de la sección "API" de cada ficha siguen abiertas hasta que se decida. Cubre los
+Acordado por el grupo (registrado el 4 de diciembre de 2026). Cada ficha enlaza aquí desde su
+sección "API". Cubre los
 servicios de Joel (Reservas, Viajes, Disponibilidad, Inventario y Zonas) y el mínimo de Identidad del
 que dependen todos. Sigue las convenciones de
-[estandares-transversales-propuestos.md](../06-estandares/estandares-transversales-propuestos.md).
-Una vez aceptadas, cada tabla se convierte en un `openapi.yaml` en `src/contracts/api/`.
+[estandares-transversales.md](../06-estandares/estandares-transversales.md).
+Cada tabla se convertirá en un `openapi.yaml` en `src/contracts/api/`.
 
 Roles: `USER`, `MAINTENANCE`, `ADMIN` y `SYSTEM` (llamadas internas, como la de la Lambda de expiración).
 
-## Identidad (propuesta para Oussama)
+## Identidad
 
 | Método y ruta | Quién | Respuesta |
 |---|---|---|
@@ -70,7 +70,7 @@ Al crear, Reservas pregunta a Disponibilidad, inserta la reserva (la restricció
 reservado) y guarda `VehicleReserved` en el outbox, todo en una transacción. Los cambios de estado son
 actualizaciones condicionales (`WHERE status = 'CREATED'`), de modo que confirmar y expirar a la vez
 no se pisan. Los estados están en
-[estado-y-reservas-propuesto.md](../01-arquitectura/estado-y-reservas-propuesto.md).
+[estado-y-reservas.md](../01-arquitectura/estado-y-reservas.md).
 
 ## Viajes
 
@@ -99,6 +99,8 @@ Todas las llamadas propagan `Authorization` y `X-Correlation-Id`.
 
 ## Abierto
 
+No lo cubre el acuerdo y sigue por decidir:
+
 - Cómo obtiene la Lambda su token con rol `SYSTEM`. Opciones: un cliente de servicio en Identidad o
   una clave guardada en Secrets Manager.
 - La fórmula del coste preliminar. La versión 1 usaría una tarifa fija por minuto configurable.
@@ -106,5 +108,5 @@ Todas las llamadas propagan `Authorization` y `X-Correlation-Id`.
 
 ## Relacionado
 
-- [propuesta-de-contratos.md](../10-equipo/propuesta-de-contratos.md)
+- [contratos-compartidos.md](../10-equipo/contratos-compartidos.md)
 - [README.md](README.md)
