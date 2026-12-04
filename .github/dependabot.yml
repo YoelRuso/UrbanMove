@@ -1,0 +1,37 @@
+# Actualizaciones de dependencias (§10). Los PR van a develop, como cualquier otro cambio, y pasan el CI.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directories: ["/src/services/*"]
+    target-branch: develop
+    schedule: {interval: weekly, day: monday}
+    open-pull-requests-limit: 5
+    groups:
+      maven:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: ["/src/services/*"]
+    target-branch: develop
+    schedule: {interval: weekly, day: monday}
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: develop
+    schedule: {interval: weekly, day: monday}
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directories: ["/src/contracts/tools", "/src/lambdas/*"]
+    target-branch: develop
+    schedule: {interval: weekly, day: monday}
+    groups:
+      pip:
+        patterns: ["*"]
+
+  - package-ecosystem: terraform
+    directories: ["/src/infra/*"]
+    target-branch: develop
+    schedule: {interval: weekly, day: monday}
