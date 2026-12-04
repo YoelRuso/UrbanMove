@@ -118,6 +118,7 @@ Secuencia prevista. Se concretará cuando exista el código de los servicios.
 
 ## Relacionado
 
+- [probar-reservas-en-local.md](probar-reservas-en-local.md): arrancar Reservas solo y probarlo a mano
 - [ADR 0001: emulación local de AWS con LocalStack](../08-adr/0001-emulacion-local-de-aws-con-localstack.md)
 - [infraestructura.md](infraestructura.md)
 - [pipeline.md](pipeline.md)

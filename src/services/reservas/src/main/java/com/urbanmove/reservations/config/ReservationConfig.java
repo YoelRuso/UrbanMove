@@ -3,6 +3,7 @@ package com.urbanmove.reservations.config;
 import com.urbanmove.reservations.application.ReservationService;
 import com.urbanmove.reservations.application.port.in.ReservationUseCases;
 import com.urbanmove.reservations.application.port.out.EventPublisher;
+import com.urbanmove.reservations.application.port.out.IdempotencyKeys;
 import com.urbanmove.reservations.application.port.out.ReservationRepository;
 import com.urbanmove.reservations.application.port.out.ResourceGateway;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,17 +19,24 @@ import java.time.Duration;
 @Configuration(proxyBeanMethods = false)
 class ReservationConfig {
 
+    /**
+     * Reloj con precisión de microsegundos, la misma que {@code TIMESTAMPTZ} de PostgreSQL. Así la
+     * reserva que devuelve una escritura tiene las mismas horas que cuando se vuelve a leer.
+     */
     @Bean
     Clock clock() {
-        return Clock.systemUTC();
+        return Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000));
     }
 
     @Bean
     ReservationUseCases reservationUseCases(ReservationRepository reservations, ResourceGateway resources,
-                                            EventPublisher events, Clock clock,
+                                            EventPublisher events, IdempotencyKeys idempotencyKeys, Clock clock,
                                             PlatformTransactionManager txManager,
                                             @Value("${urbanmove.reservations.validity}") Duration validity) {
-        ReservationService service = new ReservationService(reservations, resources, events, clock, validity);
-        return new TransactionalReservationUseCases(service, new TransactionTemplate(txManager));
+        ReservationService service = new ReservationService(reservations, resources, events, idempotencyKeys, clock,
+                validity);
+        TransactionTemplate readOnly = new TransactionTemplate(txManager);
+        readOnly.setReadOnly(true);
+        return new TransactionalReservationUseCases(service, new TransactionTemplate(txManager), readOnly);
     }
 }

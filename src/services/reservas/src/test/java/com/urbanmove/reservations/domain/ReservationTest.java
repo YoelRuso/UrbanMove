@@ -15,7 +15,8 @@ class ReservationTest {
     private static final Duration VALIDITY = Duration.ofMinutes(15);
 
     private Reservation newReservation() {
-        return Reservation.create(new UserId(UUID.randomUUID()), new ResourceId(UUID.randomUUID()), NOW, VALIDITY);
+        return Reservation.create(new UserId(UUID.randomUUID()), new ResourceId(UUID.randomUUID()),
+                new ZoneRef(UUID.fromString("11112222-3333-4444-5555-666677778888")), NOW, VALIDITY);
     }
 
     @Test
@@ -23,20 +24,23 @@ class ReservationTest {
         Reservation reservation = newReservation();
 
         assertThat(reservation.status()).isEqualTo(ReservationStatus.CREATED);
+        assertThat(reservation.status().isActive()).isTrue();
         assertThat(reservation.expiresAt()).isEqualTo(NOW.plus(VALIDITY));
+        assertThat(reservation.confirmedAt()).isEmpty();
     }
 
     @Test
-    void confirmsBeforeExpiring() {
+    void confirmsBeforeExpiringAndRecordsWhen() {
         Reservation reservation = newReservation();
 
         reservation.confirm(NOW.plusSeconds(60));
 
         assertThat(reservation.status()).isEqualTo(ReservationStatus.CONFIRMED);
+        assertThat(reservation.confirmedAt()).contains(NOW.plusSeconds(60));
     }
 
     @Test
-    void cannotConfirmAnExpiredReservation() {
+    void cannotConfirmAnOverdueReservation() {
         Reservation reservation = newReservation();
 
         assertThatThrownBy(() -> reservation.confirm(NOW.plus(VALIDITY)))
@@ -44,11 +48,34 @@ class ReservationTest {
     }
 
     @Test
+    void cancelsCreatedOrConfirmedReservations() {
+        Reservation created = newReservation();
+        Reservation confirmed = newReservation();
+        confirmed.confirm(NOW);
+
+        created.cancel(NOW.plusSeconds(1));
+        confirmed.cancel(NOW.plus(VALIDITY).plusSeconds(1));
+
+        assertThat(created.status()).isEqualTo(ReservationStatus.CANCELLED);
+        assertThat(created.cancelledAt()).contains(NOW.plusSeconds(1));
+        assertThat(confirmed.status()).isEqualTo(ReservationStatus.CANCELLED);
+        assertThat(confirmed.status().isActive()).isFalse();
+    }
+
+    @Test
     void cannotCancelTwice() {
         Reservation reservation = newReservation();
-        reservation.cancel();
+        reservation.cancel(NOW);
 
-        assertThatThrownBy(reservation::cancel).isInstanceOf(InvalidTransitionException.class);
+        assertThatThrownBy(() -> reservation.cancel(NOW)).isInstanceOf(InvalidTransitionException.class);
+    }
+
+    @Test
+    void cannotCancelAnOverdueCreatedReservation() {
+        Reservation reservation = newReservation();
+
+        assertThatThrownBy(() -> reservation.cancel(NOW.plus(VALIDITY)))
+                .isInstanceOf(InvalidTransitionException.class);
     }
 
     @Test
@@ -60,5 +87,14 @@ class ReservationTest {
 
         reservation.expire(NOW.plus(VALIDITY));
         assertThat(reservation.status()).isEqualTo(ReservationStatus.EXPIRED);
+    }
+
+    @Test
+    void confirmedReservationsDoNotExpire() {
+        Reservation reservation = newReservation();
+        reservation.confirm(NOW);
+
+        assertThatThrownBy(() -> reservation.expire(NOW.plus(VALIDITY)))
+                .isInstanceOf(InvalidTransitionException.class);
     }
 }

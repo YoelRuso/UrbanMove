@@ -27,10 +27,34 @@ Reserva: `id`, `userId`, `resourceId`, `zoneId`, `status`, `createdAt`, `expires
 activa en `CREATED` y `CONFIRMED`. Acordado el 4 de diciembre de 2026: ver
 [estado-y-reservas.md](../01-arquitectura/estado-y-reservas.md).
 
+Implementado salvo `USED`, que llega con el consumidor de `RideStarted`. Una reserva `CREATED`
+vencida ya no se confirma ni se cancela.
+
 ## 4. API
 
 Crear, consultar, listar, confirmar y cancelar reservas, y un endpoint interno de expiración para la
 Lambda. Endpoints, roles y errores en [apis-de-servicios.md](apis-de-servicios.md#reservas).
+
+Estado de la implementación: están todos los endpoints y cumplen el
+[OpenAPI](../../src/contracts/api/reservas.openapi.yaml). `POST` responde con `Location` y la
+expiración procesa como máximo 100 reservas por llamada.
+
+- **Paginación** con `items`, `page`, `size` y `total`.
+- **Correlación.** `CorrelationIdFilter` toma `X-Correlation-Id` o genera uno si falta o no es un
+  UUID, lo devuelve en la respuesta, lo pone en el MDC y lo lleva a los logs (JSON, con
+  `JsonLogFormatter`), a los errores, a la llamada a Disponibilidad y al sobre de los eventos.
+- **Errores** `problem+json` con `code` y `correlationId`. Los errores propios de Spring (cabecera que
+  falta, cuerpo inválido...) llevan como `code` el nombre del estado HTTP, por ejemplo `BAD_REQUEST`,
+  porque el acuerdo no fija esos códigos.
+- **`Idempotency-Key`** obligatoria al crear (400 si falta; `INVALID_IDEMPOTENCY_KEY` si está vacía o
+  pasa de 200 caracteres). Se guarda por usuario: la misma clave devuelve la reserva original sin
+  publicar otro evento, y usarla para otro recurso da 409 `IDEMPOTENCY_KEY_CONFLICT`. Si dos
+  peticiones con la misma clave llegan a la vez, la segunda recibe ese 409 y su transacción se deshace.
+- **Autenticación.** Falta: no valida el JWT. Con `urbanmove.auth.dev-headers=true` se fía de las
+  cabeceras `X-User-Id` y `X-Roles`. Por defecto está a `false` y todo responde 401. Se sustituye por
+  la validación del token cambiando solo `RequesterResolver`.
+- Los tests validan las respuestas contra el OpenAPI y los eventos contra sus JSON Schema
+  (`Contracts`, con el validador de networknt), leyendo los ficheros de `src/contracts/`.
 
 ## 5. Eventos que publica
 
@@ -40,6 +64,9 @@ Eventos del catálogo relacionados con esta responsabilidad: `VehicleReserved`,
 Publica los tres por su outbox, también `ReservationExpired`. Confirmar no emite evento: no está en
 el catálogo y nadie lo consume. Payloads en
 [contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md).
+
+Implementado: los tres eventos se escriben en el outbox con el sobre común y el payload completo, en la
+columna `envelope`, y cumplen su JSON Schema. `source` es `reservas`. El relay a SNS está pendiente.
 
 ## 6. Eventos que consume
 
@@ -52,13 +79,22 @@ Timeouts de 1 s de conexión y 2 s de lectura, 2 reintentos (es un GET) y circui
 Disponibilidad no responde, falla cerrado: 503 `AVAILABILITY_UNREACHABLE` y no se reserva
 ([estandares-transversales.md](../06-estandares/estandares-transversales.md)).
 
+Estado de la implementación: `AvailabilityClient` (`urbanmove.availability.base-url`, variable
+`AVAILABILITY_BASE_URL`). 404 o `reservable: false` dan 409; timeout, error de red o 5xx dan 503 y no
+se reserva. Reenvía `X-Correlation-Id`. Faltan los reintentos, el circuit breaker y reenviar
+`Authorization`. Reservas ya no
+llama a Disponibilidad para liberar el recurso: Disponibilidad se entera por los eventos.
+
 ## 8. Almacenamiento
 
 PostgreSQL, con una base de datos propia ([acuerdos.md](../10-equipo/acuerdos.md)).
 
-Esquema provisional en `src/services/reservas/src/main/resources/db/migration/V1__reservation_and_outbox.sql`
-(Flyway): tabla `reservation` y tabla `outbox`, que se escribe en la misma transacción que la reserva.
-Cambiará cuando se decida el modelo de datos (§3).
+Esquema provisional en `src/services/reservas/src/main/resources/db/migration/` (Flyway): tabla
+`reservation` y tabla `outbox`, que se escribe en la misma transacción que la reserva. `V2` añade
+`zone_id`, `confirmed_at` y `cancelled_at`, y el índice único parcial `reservation_active_resource`
+(una reserva activa por recurso). `V3` pasa `zone_id` a UUID y añade al outbox `correlation_id`,
+`schema_version` y `envelope` (JSONB). `V4` crea `idempotency_key` (usuario, clave y reserva). Una
+base local con filas anteriores hay que recrearla con `docker compose down -v`.
 
 ## 9. Decisiones y notas
 
@@ -68,18 +104,25 @@ Cambiará cuando se decida el modelo de datos (§3).
   [reservas-por-dentro.html](../01-arquitectura/diagramas/reservas-por-dentro.html), en el paquete
   `com.urbanmove.reservations` (el diagrama aún usa los nombres en español):
   - `domain`: agregado `Reservation`, `ReservationStatus`, `ReservationEvent` e identificadores. Java puro.
-  - `application`: puerto de entrada `ReservationUseCases`, puertos de salida `ReservationRepository`,
-    `ResourceGateway` y `EventPublisher`, y `ReservationService`. Java puro.
-  - `adapter.out.persistence` (JPA), `adapter.out.outbox` (escribe el outbox; el relay a SNS está
-    pendiente), `adapter.out.http` (`AvailabilityClient`, sin implementar hasta decidir §7),
-    `adapter.in.rest` (`ReservationController`, sin endpoints hasta decidir §4) y `adapter.in.sqs`
-    (vacío hasta decidir §6).
-  - `config`: conecta puertos y adaptadores y envuelve cada caso de uso en una transacción.
+  - `application`: puerto de entrada `ReservationUseCases` (con `Requester` y `Role`), puertos de
+    salida `ReservationRepository`, `ResourceGateway`, `EventPublisher` e `IdempotencyKeys`, y
+    `ReservationService`, que
+    comprueba también los permisos. Java puro.
+  - `adapter.out.persistence` (JPA, con escrituras condicionales, e `IdempotencyKeyJdbcAdapter`),
+    `adapter.out.outbox` (`EventEnvelope` y el outbox; el relay a SNS está pendiente),
+    `adapter.out.http` (`AvailabilityClient`), `adapter.in.rest` (`ReservationController`,
+    `RequesterResolver`, `CorrelationIdFilter` y `RestExceptionHandler`) y
+    `adapter.in.sqs` (vacío: falta el consumidor de `RideStarted`).
+  - `config`: conecta puertos y adaptadores, envuelve cada caso de uso en una transacción y tiene
+    `CorrelationId` y el formato JSON de los logs.
   - El test `HexagonalRulesTest` falla si `domain` o `application` importan Spring, JPA, AWS o
     los adaptadores.
-- Lo implementado en el esqueleto es provisional: transiciones de estado, eventos `VehicleReserved` al
-  crear y `ReservationCancelled` al cancelar, y validez de 15 minutos (`urbanmove.reservations.validity`).
-  Falta adaptarlo a lo acordado.
+- Doble reserva: el `INSERT ... ON CONFLICT DO NOTHING` contra el índice único parcial impide dos
+  reservas activas del mismo recurso, aunque lleguen a la vez a réplicas distintas. Los cambios de
+  estado son `UPDATE ... WHERE status = <esperado>`: si confirmar y expirar compiten, solo gana uno y el
+  otro recibe 409 `INVALID_STATE`.
+- La llamada a Disponibilidad ocurre dentro de la transacción de creación, así que ocupa una conexión
+  a la base mientras espera (2 s como máximo). Si se nota con carga, se saca de la transacción.
 - Debe poder escalar horizontalmente (§7.2).
 - Candidato a vista de componentes en el PDF (§4.2) y a diagrama de secuencia de reserva.
 - La expiración la dispara cada minuto la Lambda
@@ -97,3 +140,4 @@ Cambiará cuando se decida el modelo de datos (§3).
 - [viajes.md](viajes.md)
 - [expiracion-de-reservas.md](../04-lambdas/expiracion-de-reservas.md)
 - [flujo-usuario.md](../09-flujos/flujo-usuario.md)
+- [probar-reservas-en-local.md](../07-devops/probar-reservas-en-local.md)
