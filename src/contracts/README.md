@@ -53,7 +53,14 @@ su responsable:
 
 ## Validación
 
-Se han comprobado en local con `jsonschema` y `openapi-spec-validator` de Python: los esquemas son
-válidos, cada ejemplo cumple su esquema y se rechazan los casos inválidos (otro `eventType`, otra
-versión, payload incompleto, sobre incompleto, identificador que no es UUID). Cómo se validan en el
-pipeline sigue abierto (ver [api.md](../../docs/06-estandares/api.md)).
+[`tools/validate_contracts.py`](tools/validate_contracts.py) comprueba que los esquemas son válidos,
+que cada ejemplo cumple su esquema, que cada evento tiene ejemplo y que cada OpenAPI es válido y no
+repite claves. Lo ejecuta el job **Contratos** del pipeline en cada PR
+([pipeline.md](../../docs/07-devops/pipeline.md)). En local:
+
+```bash
+python -m pip install -r src/contracts/tools/requirements.txt
+python src/contracts/tools/validate_contracts.py
+```
+
+Además, cada servicio valida en sus tests sus respuestas y sus eventos contra estos ficheros.

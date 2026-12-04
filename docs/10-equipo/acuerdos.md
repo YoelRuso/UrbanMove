@@ -62,6 +62,14 @@ estilo de API, resiliencia, logs y métricas, sin gateway en la versión 1, esta
 reserva, y APIs de los servicios. Se aceptaron también los ADR 0001 a 0003. Las quince decisiones y
 sus enlaces están en [contratos-compartidos.md](contratos-compartidos.md).
 
+## Pipeline
+
+El grupo aprobó el pipeline de CI propuesto por Joel (registrado el 4 de diciembre de 2026):
+se ejecuta en cada PR y push hacia `develop` y `main` y prueba todos los servicios y Lambdas. Incluye
+PMD, ruff, hadolint, actionlint, Terraform, gitleaks, la validación de contratos y las imágenes
+Docker, además de Dependabot. Todavía no despliega. El detalle está en
+[pipeline.md](../07-devops/pipeline.md).
+
 ## Calendario
 
 Planificación aproximada en sprints de dos semanas:
