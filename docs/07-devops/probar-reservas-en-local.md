@@ -22,10 +22,10 @@ mientras no existan Disponibilidad ni Identidad. No hace falta LocalStack ni el 
   | `00000000` | 404: el recurso no existe |
   | `11111111` | No reservable |
   | `99999999` | 500: Disponibilidad falla |
-  | Otra cosa | Reservable en `zona-centro` |
+  | Otra cosa | Reservable en la zona `2c3e0000-0000-4000-8000-000000000001` |
 
 - **Identidad provisional.** Con `urbanmove.auth.dev-headers=true` el servicio toma el usuario de las
-  cabeceras `X-User-Id` y `X-User-Roles`. Es solo para local: ver la sección API de la ficha.
+  cabeceras `X-User-Id` y `X-Roles`. Es solo para local: ver la sección API de la ficha.
 
 ## Arrancar
 
@@ -51,17 +51,26 @@ Con Git Bash. En PowerShell, usar `curl.exe` en lugar de `curl`.
 
 ```bash
 U=http://localhost:8080
-ANA="-H X-User-Id:aaaaaaaa-0000-4000-8000-000000000001 -H X-User-Roles:USER"
-LUIS="-H X-User-Id:bbbbbbbb-0000-4000-8000-000000000002 -H X-User-Roles:USER"
-SYSTEM="-H X-User-Id:cccccccc-0000-4000-8000-000000000003 -H X-User-Roles:SYSTEM"
+ANA="-H X-User-Id:aaaaaaaa-0000-4000-8000-000000000001 -H X-Roles:USER"
+LUIS="-H X-User-Id:bbbbbbbb-0000-4000-8000-000000000002 -H X-Roles:USER"
+SYSTEM="-H X-User-Id:cccccccc-0000-4000-8000-000000000003 -H X-Roles:SYSTEM"
 JSON="-H Content-Type:application/json"
+# Crear exige Idempotency-Key: la misma clave devuelve la reserva original.
+KEY="-H Idempotency-Key:$(date +%s%N)"
 
-# Ana reserva un recurso: 201. Guarda el "id" de la respuesta en ID.
-curl -i -X POST $U/api/v1/reservations $ANA $JSON -d '{"resourceId":"5a1e0000-0000-4000-8000-000000000010"}'
+# Ana reserva un recurso: 201. Guarda el "id" de la respuesta en ID. La respuesta trae X-Correlation-Id.
+curl -i -X POST $U/api/v1/reservations $ANA $JSON -H Idempotency-Key:ana-1 -d '{"resourceId":"5a1e0000-0000-4000-8000-000000000010"}'
 ID=<id de la respuesta>
 
+# Ana repite la petición con la misma clave: 201 con la misma reserva, sin crear otra.
+curl -X POST $U/api/v1/reservations $ANA $JSON -H Idempotency-Key:ana-1 -d '{"resourceId":"5a1e0000-0000-4000-8000-000000000010"}'
+
+# La misma clave para otro recurso: 409 IDEMPOTENCY_KEY_CONFLICT. Sin clave: 400.
+curl -X POST $U/api/v1/reservations $ANA $JSON -H Idempotency-Key:ana-1 -d '{"resourceId":"5a1e0000-0000-4000-8000-000000000011"}'
+curl -X POST $U/api/v1/reservations $ANA $JSON -d '{"resourceId":"5a1e0000-0000-4000-8000-000000000011"}'
+
 # Luis intenta el mismo recurso: 409 RESOURCE_UNAVAILABLE (doble reserva).
-curl -X POST $U/api/v1/reservations $LUIS $JSON -d '{"resourceId":"5a1e0000-0000-4000-8000-000000000010"}'
+curl -X POST $U/api/v1/reservations $LUIS $JSON $KEY -d '{"resourceId":"5a1e0000-0000-4000-8000-000000000010"}'
 
 # Luis intenta ver la reserva de Ana: 403.
 curl $U/api/v1/reservations/$ID $LUIS
@@ -73,10 +82,10 @@ curl -X POST $U/api/v1/reservations/$ID/confirm $ANA
 curl -X POST $U/api/v1/reservations/$ID/cancel $ANA
 
 # Recurso no reservable (409) y Disponibilidad caída (503).
-curl -X POST $U/api/v1/reservations $ANA $JSON -d '{"resourceId":"11111111-0000-4000-8000-000000000000"}'
-curl -X POST $U/api/v1/reservations $ANA $JSON -d '{"resourceId":"99999999-0000-4000-8000-000000000000"}'
+curl -X POST $U/api/v1/reservations $ANA $JSON $KEY -d '{"resourceId":"11111111-0000-4000-8000-000000000000"}'
+curl -X POST $U/api/v1/reservations $ANA $JSON $KEY -d '{"resourceId":"99999999-0000-4000-8000-000000000000"}'
 
-# Sin cabeceras: 401.
+# Sin cabeceras: 401. Con -H X-Correlation-Id:<uuid> el error y la respuesta llevan esa correlación.
 curl $U/api/v1/reservations
 
 # Listado de Ana.
@@ -90,11 +99,15 @@ curl -X POST $U/internal/v1/reservations/expire $SYSTEM
 
 ```bash
 docker exec $(docker ps -q --filter ancestor=postgres:latest | head -1) \
-  psql -U test -d test -c "SELECT type, occurred_at, published_at FROM outbox ORDER BY occurred_at;"
+  psql -U test -d test -c "SELECT type, correlation_id, published_at, envelope FROM outbox ORDER BY occurred_at;"
 ```
 
 Cada reserva creada deja `VehicleReserved`, cada cancelación `ReservationCancelled` y cada expiración
-`ReservationExpired`. `published_at` sigue vacío porque el relay a SNS aún no existe.
+`ReservationExpired`. La columna `envelope` es el mensaje que se publicará, con el sobre común y el
+payload ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)). `published_at` sigue vacío
+porque el relay a SNS aún no existe.
+
+Los logs salen en JSON, una línea por evento, con `correlationId` cuando la petición la tiene.
 
 ## Relacionado
 

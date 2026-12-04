@@ -1,12 +1,12 @@
 """Disponibilidad falsa para probar Reservas a mano mientras no exista el servicio real.
 
-Responde a GET /api/v1/availability/{resourceId} como la propuesta de API. Según cómo empiece el
+Responde a GET /api/v1/availability/{resourceId} como src/contracts/api/disponibilidad.openapi.yaml. Según cómo empiece el
 identificador del recurso:
 
 - 00000000-...: 404, el recurso no existe.
 - 11111111-...: existe, pero no es reservable.
 - 99999999-...: 500, simula que Disponibilidad falla.
-- cualquier otro: reservable en la zona "zona-centro".
+- cualquier otro: reservable en la zona ZONE_ID (la zona centro de prueba).
 
 Uso: python disponibilidad_falsa.py [puerto]   (por defecto, 8082)
 """
@@ -16,6 +16,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PREFIX = "/api/v1/availability/"
+ZONE_ID = "2c3e0000-0000-4000-8000-000000000001"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -34,7 +35,7 @@ class Handler(BaseHTTPRequestHandler):
                 "resourceId": resource_id,
                 "reservable": reservable,
                 "state": "AVAILABLE" if reservable else "REPAIRING",
-                "zoneId": "zona-centro",
+                "zoneId": ZONE_ID,
             })
 
     def _send(self, status, body):
