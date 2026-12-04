@@ -3,6 +3,7 @@ package com.urbanmove.reservations.config;
 import com.urbanmove.reservations.application.ReservationService;
 import com.urbanmove.reservations.application.port.in.ReservationUseCases;
 import com.urbanmove.reservations.application.port.out.EventPublisher;
+import com.urbanmove.reservations.application.port.out.IdempotencyKeys;
 import com.urbanmove.reservations.application.port.out.ReservationRepository;
 import com.urbanmove.reservations.application.port.out.ResourceGateway;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,10 +30,11 @@ class ReservationConfig {
 
     @Bean
     ReservationUseCases reservationUseCases(ReservationRepository reservations, ResourceGateway resources,
-                                            EventPublisher events, Clock clock,
+                                            EventPublisher events, IdempotencyKeys idempotencyKeys, Clock clock,
                                             PlatformTransactionManager txManager,
                                             @Value("${urbanmove.reservations.validity}") Duration validity) {
-        ReservationService service = new ReservationService(reservations, resources, events, clock, validity);
+        ReservationService service = new ReservationService(reservations, resources, events, idempotencyKeys, clock,
+                validity);
         TransactionTemplate readOnly = new TransactionTemplate(txManager);
         readOnly.setReadOnly(true);
         return new TransactionalReservationUseCases(service, new TransactionTemplate(txManager), readOnly);

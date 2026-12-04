@@ -1,6 +1,6 @@
 package com.urbanmove.reservations.application.port.in;
 
-/** Roles de la propuesta de API (docs/02-servicios/apis-de-servicios-propuestas.md). */
+/** Roles acordados (docs/06-estandares/estandares-transversales.md). */
 public enum Role {
     USER,
     MAINTENANCE,

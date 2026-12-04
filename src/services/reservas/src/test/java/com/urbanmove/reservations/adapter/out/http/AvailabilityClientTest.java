@@ -34,10 +34,10 @@ class AvailabilityClientTest {
     @Test
     void readsReservableAndZone() throws IOException {
         AvailabilityClient client = clientFor(200,
-                "{\"resourceId\":\"" + RESOURCE.value() + "\",\"reservable\":true,\"state\":\"AVAILABLE\",\"zoneId\":\"zone-7\"}",
+                "{\"resourceId\":\"" + RESOURCE.value() + "\",\"reservable\":true,\"state\":\"AVAILABLE\",\"zoneId\":\"22223333-4444-4555-8666-777788889999\"}",
                 Duration.ZERO);
 
-        assertThat(client.availabilityOf(RESOURCE)).contains(new ResourceAvailability(true, new ZoneRef("zone-7")));
+        assertThat(client.availabilityOf(RESOURCE)).contains(new ResourceAvailability(true, new ZoneRef(UUID.fromString("22223333-4444-4555-8666-777788889999"))));
     }
 
     @Test
@@ -54,7 +54,7 @@ class AvailabilityClientTest {
 
     @Test
     void slowAnswerIsUnreachable() throws IOException {
-        AvailabilityClient client = clientFor(200, "{\"reservable\":true,\"zoneId\":\"z\"}", Duration.ofSeconds(2));
+        AvailabilityClient client = clientFor(200, "{\"reservable\":true,\"zoneId\":\"22223333-4444-4555-8666-777788889999\"}", Duration.ofSeconds(2));
 
         assertThatThrownBy(() -> client.availabilityOf(RESOURCE)).isInstanceOf(AvailabilityUnreachableException.class);
     }

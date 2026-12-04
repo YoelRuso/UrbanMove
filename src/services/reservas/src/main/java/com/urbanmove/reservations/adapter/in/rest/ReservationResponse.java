@@ -6,8 +6,8 @@ import com.urbanmove.reservations.domain.ReservationStatus;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Representación de una reserva en la API (propuesta de API de Reservas). */
-record ReservationResponse(UUID id, UUID userId, UUID resourceId, String zoneId, ReservationStatus status,
+/** Representación de una reserva (src/contracts/api/reservas.openapi.yaml). */
+record ReservationResponse(UUID id, UUID userId, UUID resourceId, UUID zoneId, ReservationStatus status,
                            Instant createdAt, Instant expiresAt, Instant confirmedAt, Instant cancelledAt) {
 
     static ReservationResponse from(Reservation r) {

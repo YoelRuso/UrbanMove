@@ -28,8 +28,8 @@ class ReservationEntity {
     @Column(name = "resource_id", nullable = false)
     private UUID resourceId;
 
-    @Column(name = "zone_id", nullable = false, length = 64)
-    private String zoneId;
+    @Column(name = "zone_id", nullable = false)
+    private UUID zoneId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -53,7 +53,7 @@ class ReservationEntity {
     UUID getId() { return id; }
     UUID getUserId() { return userId; }
     UUID getResourceId() { return resourceId; }
-    String getZoneId() { return zoneId; }
+    UUID getZoneId() { return zoneId; }
     ReservationStatus getStatus() { return status; }
     Instant getCreatedAt() { return createdAt; }
     Instant getExpiresAt() { return expiresAt; }

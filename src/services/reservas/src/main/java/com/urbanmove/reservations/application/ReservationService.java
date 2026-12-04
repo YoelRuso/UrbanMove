@@ -7,6 +7,7 @@ import com.urbanmove.reservations.application.port.in.Requester;
 import com.urbanmove.reservations.application.port.in.ReservationUseCases;
 import com.urbanmove.reservations.application.port.in.Role;
 import com.urbanmove.reservations.application.port.out.EventPublisher;
+import com.urbanmove.reservations.application.port.out.IdempotencyKeys;
 import com.urbanmove.reservations.application.port.out.ReservationRepository;
 import com.urbanmove.reservations.application.port.out.ResourceAvailability;
 import com.urbanmove.reservations.application.port.out.ResourceGateway;
@@ -29,6 +30,8 @@ import java.util.Optional;
  * <p>La doble reserva la impide el repositorio, que solo inserta si el recurso no tiene otra reserva
  * activa. Los cambios de estado son condicionales: si dos operaciones compiten (confirmar y expirar),
  * solo una se guarda y la otra recibe {@link ReservationConflictException}.
+ *
+ * <p>Crear es idempotente por usuario y {@code Idempotency-Key}: repetir la petición devuelve la misma reserva.
  */
 public class ReservationService implements ReservationUseCases {
 
@@ -38,14 +41,16 @@ public class ReservationService implements ReservationUseCases {
     private final ReservationRepository reservations;
     private final ResourceGateway resources;
     private final EventPublisher events;
+    private final IdempotencyKeys idempotencyKeys;
     private final Clock clock;
     private final Duration validity;
 
     public ReservationService(ReservationRepository reservations, ResourceGateway resources, EventPublisher events,
-                              Clock clock, Duration validity) {
+                              IdempotencyKeys idempotencyKeys, Clock clock, Duration validity) {
         this.reservations = Objects.requireNonNull(reservations, "reservations");
         this.resources = Objects.requireNonNull(resources, "resources");
         this.events = Objects.requireNonNull(events, "events");
+        this.idempotencyKeys = Objects.requireNonNull(idempotencyKeys, "idempotencyKeys");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.validity = Objects.requireNonNull(validity, "validity");
     }
@@ -53,6 +58,16 @@ public class ReservationService implements ReservationUseCases {
     @Override
     public Reservation create(CreateReservationCommand command) {
         requireRole(command.requester(), Role.USER);
+        var user = command.requester().userId();
+        Optional<ReservationId> previous = idempotencyKeys.find(user, command.idempotencyKey());
+        if (previous.isPresent()) {
+            Reservation original = load(previous.get());
+            if (!original.resourceId().equals(command.resourceId())) {
+                throw new IdempotencyKeyConflictException("Idempotency-Key was used for another resource");
+            }
+            return original;
+        }
+
         ResourceAvailability availability = resources.availabilityOf(command.resourceId())
                 .filter(ResourceAvailability::reservable)
                 .orElseThrow(() -> new ResourceUnavailableException(command.resourceId()));
@@ -63,7 +78,11 @@ public class ReservationService implements ReservationUseCases {
         if (!reservations.insertIfResourceFree(reservation)) {
             throw new ResourceUnavailableException(command.resourceId());
         }
-        events.publish(new ReservationEvent(ReservationEvent.VEHICLE_RESERVED, reservation.id(), now));
+        if (!idempotencyKeys.save(user, command.idempotencyKey(), reservation.id())) {
+            // Otra petición con la misma clave terminó antes: se deshace esta y no se reserva dos veces.
+            throw new IdempotencyKeyConflictException("Idempotency-Key is being used by another request");
+        }
+        events.publish(ReservationEvent.of(ReservationEvent.VEHICLE_RESERVED, reservation, now));
         return reservation;
     }
 
@@ -93,7 +112,7 @@ public class ReservationService implements ReservationUseCases {
         ReservationStatus before = reservation.status();
         reservation.confirm(clock.instant());
         save(reservation, before);
-        // Confirmar no emite evento: el catálogo no lo tiene y nadie lo consume (propuesta de contratos).
+        // Confirmar no emite evento: el catálogo no lo tiene y nadie lo consume (contratos-de-eventos.md).
         return reservation;
     }
 
@@ -104,7 +123,7 @@ public class ReservationService implements ReservationUseCases {
         Instant now = clock.instant();
         reservation.cancel(now);
         save(reservation, before);
-        events.publish(new ReservationEvent(ReservationEvent.RESERVATION_CANCELLED, id, now));
+        events.publish(ReservationEvent.of(ReservationEvent.RESERVATION_CANCELLED, reservation, now));
         return reservation;
     }
 
@@ -118,7 +137,7 @@ public class ReservationService implements ReservationUseCases {
             reservation.expire(now);
             // Si se confirmó o canceló justo antes, no se expira y se sigue con las demás.
             if (reservations.updateIfStatus(reservation, ReservationStatus.CREATED)) {
-                events.publish(new ReservationEvent(ReservationEvent.RESERVATION_EXPIRED, reservation.id(), now));
+                events.publish(ReservationEvent.of(ReservationEvent.RESERVATION_EXPIRED, reservation, now));
                 expired++;
             }
         }

@@ -34,7 +34,7 @@ class ReservationJpaAdapterTest {
     private final Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
 
     private Reservation newReservation(UserId user, ResourceId resource) {
-        return Reservation.create(user, resource, new ZoneRef("zone-1"), now, VALIDITY);
+        return Reservation.create(user, resource, new ZoneRef(UUID.fromString("11112222-3333-4444-5555-666677778888")), now, VALIDITY);
     }
 
     @Test
@@ -49,7 +49,7 @@ class ReservationJpaAdapterTest {
 
         Reservation loaded = repository.findById(reservation.id()).orElseThrow();
         assertThat(loaded.status()).isEqualTo(ReservationStatus.CONFIRMED);
-        assertThat(loaded.zone()).isEqualTo(new ZoneRef("zone-1"));
+        assertThat(loaded.zone()).isEqualTo(new ZoneRef(UUID.fromString("11112222-3333-4444-5555-666677778888")));
         assertThat(loaded.confirmedAt()).contains(now);
         assertThat(loaded.expiresAt()).isEqualTo(reservation.expiresAt());
     }
@@ -81,7 +81,7 @@ class ReservationJpaAdapterTest {
                 .anyMatch(r -> r.id().equals(reservation.id()));
 
         var page = repository.find(Optional.of(user), Optional.of(ReservationStatus.CREATED), new PageQuery(0, 10));
-        assertThat(page.totalElements()).isEqualTo(1);
+        assertThat(page.total()).isEqualTo(1);
         assertThat(page.items()).extracting(Reservation::id).containsExactly(reservation.id());
     }
 }

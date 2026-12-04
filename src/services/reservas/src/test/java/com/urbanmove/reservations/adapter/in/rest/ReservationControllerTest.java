@@ -1,10 +1,12 @@
 package com.urbanmove.reservations.adapter.in.rest;
 
 import com.urbanmove.reservations.application.AvailabilityUnreachableException;
+import com.urbanmove.reservations.application.IdempotencyKeyConflictException;
 import com.urbanmove.reservations.application.ReservationAccessDeniedException;
 import com.urbanmove.reservations.application.ReservationNotFoundException;
 import com.urbanmove.reservations.application.ResourceUnavailableException;
 import com.urbanmove.reservations.application.port.in.CreateReservationCommand;
+import com.urbanmove.reservations.contract.Contracts;
 import com.urbanmove.reservations.application.port.in.PageQuery;
 import com.urbanmove.reservations.application.port.in.PageResult;
 import com.urbanmove.reservations.application.port.in.Requester;
@@ -57,14 +59,15 @@ class ReservationControllerTest {
     ReservationUseCases useCases;
 
     private final Reservation reservation = Reservation.create(new UserId(USER), new ResourceId(RESOURCE),
-            new ZoneRef("zone-1"), Instant.parse("2026-12-01T10:00:00Z"), Duration.ofMinutes(15));
+            new ZoneRef(UUID.fromString("11112222-3333-4444-5555-666677778888")), Instant.parse("2026-12-01T10:00:00Z"), Duration.ofMinutes(15));
 
     @Test
-    void createReturns201WithLocationAndTakesTheUserFromTheRequester() {
+    void createReturns201WithLocationAndTakesTheUserFromTheRequester() throws Exception {
         when(useCases.create(any())).thenReturn(reservation);
 
         var result = mvc.post().uri("/api/v1/reservations")
-                .header("X-User-Id", USER.toString()).header("X-User-Roles", "USER")
+                .header("X-User-Id", USER.toString()).header("X-Roles", "USER")
+                .header("Idempotency-Key", "key-1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"resourceId\":\"" + RESOURCE + "\",\"userId\":\"" + UUID.randomUUID() + "\"}")
                 .exchange();
@@ -72,18 +75,79 @@ class ReservationControllerTest {
         assertThat(result).hasStatus(201)
                 .hasHeader("Location", "http://localhost/api/v1/reservations/" + reservation.id().value());
         assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("CREATED");
-        assertThat(result).bodyJson().extractingPath("$.zoneId").isEqualTo("zone-1");
+        assertThat(result).bodyJson().extractingPath("$.zoneId").isEqualTo("11112222-3333-4444-5555-666677778888");
         assertThat(result).bodyJson().extractingPath("$.expiresAt").isEqualTo("2026-12-01T10:15:00Z");
 
         ArgumentCaptor<CreateReservationCommand> command = ArgumentCaptor.forClass(CreateReservationCommand.class);
         verify(useCases).create(command.capture());
         assertThat(command.getValue().requester().userId()).isEqualTo(new UserId(USER));
         assertThat(command.getValue().resourceId()).isEqualTo(new ResourceId(RESOURCE));
+        assertThat(command.getValue().idempotencyKey()).isEqualTo("key-1");
+        Contracts.assertMatchesApiSchema("Reservation", result.getResponse().getContentAsString());
+    }
+
+    @Test
+    void createWithoutIdempotencyKeyIsA400Problem() {
+        var result = mvc.post().uri("/api/v1/reservations")
+                .header("X-User-Id", USER.toString()).header("X-Roles", "USER")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"resourceId\":\"" + RESOURCE + "\"}")
+                .exchange();
+
+        assertProblem(result, 400, "BAD_REQUEST");
+        verifyNoInteractions(useCases);
+    }
+
+    @Test
+    void createWithATooLongIdempotencyKeyIsA400Problem() {
+        var result = asUser(mvc.post().uri("/api/v1/reservations"))
+                .header("Idempotency-Key", "x".repeat(201))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"resourceId\":\"" + RESOURCE + "\"}")
+                .exchange();
+
+        assertProblem(result, 400, "INVALID_IDEMPOTENCY_KEY");
+        verifyNoInteractions(useCases);
+    }
+
+    @Test
+    void reusedIdempotencyKeyIsA409Problem() {
+        when(useCases.create(any())).thenThrow(new IdempotencyKeyConflictException("other resource"));
+
+        var result = asCreator(mvc.post().uri("/api/v1/reservations"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"resourceId\":\"" + RESOURCE + "\"}")
+                .exchange();
+
+        assertProblem(result, 409, "IDEMPOTENCY_KEY_CONFLICT");
+    }
+
+    @Test
+    void keepsTheCorrelationIdAndReturnsItInHeaderAndProblem() {
+        UUID correlationId = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+        when(useCases.get(eq(new ReservationId(id)), any()))
+                .thenThrow(new ReservationNotFoundException(new ReservationId(id)));
+
+        var result = asUser(mvc.get().uri("/api/v1/reservations/" + id))
+                .header("X-Correlation-Id", correlationId.toString()).exchange();
+
+        assertThat(result).hasHeader("X-Correlation-Id", correlationId.toString());
+        assertThat(result).bodyJson().extractingPath("$.correlationId").isEqualTo(correlationId.toString());
+    }
+
+    @Test
+    void generatesACorrelationIdWhenMissingOrInvalid() {
+        when(useCases.get(any(), any())).thenReturn(reservation);
+
+        var missing = asUser(mvc.get().uri("/api/v1/reservations/" + reservation.id().value())).exchange();
+        var invalid = asUser(mvc.get().uri("/api/v1/reservations/" + reservation.id().value()))
+                .header("X-Correlation-Id", "not-a-uuid").exchange();
+
+        assertThat(UUID.fromString(missing.getResponse().getHeader("X-Correlation-Id"))).isNotNull();
+        assertThat(UUID.fromString(invalid.getResponse().getHeader("X-Correlation-Id"))).isNotNull();
     }
 
     @Test
     void createWithoutResourceIdIsA400Problem() {
-        var result = asUser(mvc.post().uri("/api/v1/reservations"))
+        var result = asCreator(mvc.post().uri("/api/v1/reservations"))
                 .contentType(MediaType.APPLICATION_JSON).content("{}").exchange();
 
         assertThat(result).hasStatus(400).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
@@ -101,7 +165,7 @@ class ReservationControllerTest {
     @Test
     void requestsWithAnUnknownRoleAre401() {
         var result = mvc.get().uri("/api/v1/reservations/" + UUID.randomUUID())
-                .header("X-User-Id", USER.toString()).header("X-User-Roles", "ROOT").exchange();
+                .header("X-User-Id", USER.toString()).header("X-Roles", "ROOT").exchange();
 
         assertThat(result).hasStatus(401);
     }
@@ -129,22 +193,23 @@ class ReservationControllerTest {
                 .thenThrow(new AvailabilityUnreachableException("timeout"));
         String body = "{\"resourceId\":\"" + RESOURCE + "\"}";
 
-        assertProblem(asUser(mvc.post().uri("/api/v1/reservations"))
+        assertProblem(asCreator(mvc.post().uri("/api/v1/reservations"))
                 .contentType(MediaType.APPLICATION_JSON).content(body).exchange(), 409, "RESOURCE_UNAVAILABLE");
-        assertProblem(asUser(mvc.post().uri("/api/v1/reservations"))
+        assertProblem(asCreator(mvc.post().uri("/api/v1/reservations"))
                 .contentType(MediaType.APPLICATION_JSON).content(body).exchange(), 503, "AVAILABILITY_UNREACHABLE");
     }
 
     @Test
-    void listPassesFilterAndPageAndReturnsAPage() {
+    void listPassesFilterAndPageAndReturnsAPage() throws Exception {
         when(useCases.list(eq(Optional.of(ReservationStatus.CREATED)), eq(new PageQuery(1, 5)), any()))
                 .thenReturn(new PageResult<>(List.of(reservation), 1, 5, 6));
 
         var result = asUser(mvc.get().uri("/api/v1/reservations?status=CREATED&page=1&size=5")).exchange();
 
         assertThat(result).hasStatus(200);
-        assertThat(result).bodyJson().extractingPath("$.totalElements").isEqualTo(6);
+        assertThat(result).bodyJson().extractingPath("$.total").isEqualTo(6);
         assertThat(result).bodyJson().extractingPath("$.items[0].id").isEqualTo(reservation.id().value().toString());
+        Contracts.assertMatchesApiSchema("ReservationPage", result.getResponse().getContentAsString());
     }
 
     @Test
@@ -156,26 +221,39 @@ class ReservationControllerTest {
     }
 
     @Test
-    void expireReturnsTheNumberOfExpiredReservations() {
+    void expireReturnsTheNumberOfExpiredReservations() throws Exception {
         when(useCases.expireDue(any(Requester.class))).thenReturn(3);
 
         var result = mvc.post().uri("/internal/v1/reservations/expire")
-                .header("X-User-Id", UUID.randomUUID().toString()).header("X-User-Roles", "SYSTEM").exchange();
+                .header("X-User-Id", UUID.randomUUID().toString()).header("X-Roles", "SYSTEM").exchange();
 
         assertThat(result).hasStatus(200);
         assertThat(result).bodyJson().extractingPath("$.expired").isEqualTo(3);
+        Contracts.assertMatchesApiPointer(
+                "/paths/~1internal~1v1~1reservations~1expire/post/responses/200/content/application~1json/schema",
+                result.getResponse().getContentAsString());
         ArgumentCaptor<Requester> requester = ArgumentCaptor.forClass(Requester.class);
         verify(useCases).expireDue(requester.capture());
         assertThat(requester.getValue().roles()).isEqualTo(Set.of(Role.SYSTEM));
     }
 
     private MockMvcTester.MockMvcRequestBuilder asUser(MockMvcTester.MockMvcRequestBuilder request) {
-        return request.header("X-User-Id", USER.toString()).header("X-User-Roles", "USER");
+        return request.header("X-User-Id", USER.toString()).header("X-Roles", "USER");
+    }
+
+    private MockMvcTester.MockMvcRequestBuilder asCreator(MockMvcTester.MockMvcRequestBuilder request) {
+        return asUser(request).header("Idempotency-Key", UUID.randomUUID().toString());
     }
 
     private static void assertProblem(org.springframework.test.web.servlet.assertj.MvcTestResult result,
                                       int status, String code) {
         assertThat(result).hasStatus(status).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         assertThat(result).bodyJson().extractingPath("$.code").isEqualTo(code);
+        assertThat(result).bodyJson().extractingPath("$.correlationId").isNotNull();
+        try {
+            Contracts.assertMatchesApiSchema("Problem", result.getResponse().getContentAsString());
+        } catch (java.io.UnsupportedEncodingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

@@ -100,6 +100,13 @@
 			<artifactId>testcontainers-postgresql</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- Tests de contrato: valida eventos y respuestas contra src/contracts (JSON Schema 2020-12). -->
+		<dependency>
+			<groupId>com.networknt</groupId>
+			<artifactId>json-schema-validator</artifactId>
+			<version>3.0.9</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>

@@ -27,7 +27,7 @@ interface ReservationJpaRepository extends JpaRepository<ReservationEntity, UUID
             ON CONFLICT (resource_id) WHERE status IN ('CREATED', 'CONFIRMED') DO NOTHING
             """)
     int insertIfResourceFree(@Param("id") UUID id, @Param("userId") UUID userId,
-                             @Param("resourceId") UUID resourceId, @Param("zoneId") String zoneId,
+                             @Param("resourceId") UUID resourceId, @Param("zoneId") UUID zoneId,
                              @Param("status") String status, @Param("createdAt") Instant createdAt,
                              @Param("expiresAt") Instant expiresAt);
 

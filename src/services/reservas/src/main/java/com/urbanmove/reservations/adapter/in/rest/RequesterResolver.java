@@ -15,9 +15,9 @@ import java.util.stream.Collectors;
 /**
  * Obtiene quién hace la petición.
  *
- * <p>PROVISIONAL hasta que el grupo decida la autenticación (decisión 7 de la propuesta de contratos).
+ * <p>PROVISIONAL hasta validar el JWT de Identidad (ADR 0004); es el perfil local de cabeceras acordado.
  * Con {@code urbanmove.auth.dev-headers=true} se fía de las cabeceras {@code X-User-Id} y
- * {@code X-User-Roles} (roles separados por comas), lo que solo sirve en local: cualquiera puede
+ * {@code X-Roles} (roles separados por comas), lo que solo sirve en local: cualquiera puede
  * enviarlas. Con el valor por defecto, {@code false}, rechaza todas las peticiones con 401. Cuando se
  * decida, esta clase se sustituye por la validación del token sin tocar el controlador ni la aplicación.
  */
@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 class RequesterResolver {
 
     static final String USER_HEADER = "X-User-Id";
-    static final String ROLES_HEADER = "X-User-Roles";
+    static final String ROLES_HEADER = "X-Roles";
 
     private final boolean trustHeaders;
 

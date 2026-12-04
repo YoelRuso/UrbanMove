@@ -8,7 +8,7 @@ import java.util.Optional;
 /**
  * Agregado raíz. Java puro: sin Spring, JPA ni AWS.
  *
- * <p>Transiciones según la propuesta de Joel (docs/01-arquitectura/estado-y-reservas-propuesto.md):
+ * <p>Transiciones acordadas (docs/01-arquitectura/estado-y-reservas.md):
  * {@code CREATED} pasa a {@code CONFIRMED}, {@code CANCELLED} o {@code EXPIRED}; {@code CONFIRMED} solo
  * a {@code CANCELLED}. Una reserva {@code CREATED} vencida ya no se confirma ni se cancela: la expira el
  * proceso de expiración.

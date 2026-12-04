@@ -10,6 +10,7 @@ import com.urbanmove.reservations.domain.Reservation;
 import com.urbanmove.reservations.domain.ResourceId;
 import com.urbanmove.reservations.domain.UserId;
 import com.urbanmove.reservations.domain.ZoneRef;
+import com.urbanmove.reservations.contract.Contracts;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -44,7 +45,7 @@ class ReservationSmokeTest {
     void createAndCancelWriteReservationAndOutboxEvents() {
         Requester user = new Requester(new UserId(UUID.randomUUID()), Set.of(Role.USER));
         Reservation reservation = useCases.create(
-                new CreateReservationCommand(user, new ResourceId(UUID.randomUUID())));
+                new CreateReservationCommand(user, new ResourceId(UUID.randomUUID()), "smoke-1"));
         useCases.cancel(reservation.id(), user);
 
         String status = jdbc.queryForObject("SELECT status FROM reservation WHERE id = ?", String.class,
@@ -54,6 +55,13 @@ class ReservationSmokeTest {
 
         assertThat(status).isEqualTo("CANCELLED");
         assertThat(events).containsExactlyInAnyOrder("VehicleReserved", "ReservationCancelled");
+
+        // El mensaje guardado es el que se publicará: tiene que cumplir el contrato del evento.
+        jdbc.query("SELECT type, envelope::text AS envelope FROM outbox WHERE reservation_id = ?",
+                (rs, row) -> {
+                    Contracts.assertValidEvent(rs.getString("type"), rs.getString("envelope"));
+                    return null;
+                }, reservation.id().value());
     }
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -62,7 +70,7 @@ class ReservationSmokeTest {
         @Bean
         @Primary
         ResourceGateway alwaysAvailable() {
-            return resourceId -> Optional.of(new ResourceAvailability(true, new ZoneRef("zone-1")));
+            return resourceId -> Optional.of(new ResourceAvailability(true, new ZoneRef(UUID.fromString("11112222-3333-4444-5555-666677778888"))));
         }
     }
 }

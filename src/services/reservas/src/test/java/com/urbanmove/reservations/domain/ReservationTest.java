@@ -16,7 +16,7 @@ class ReservationTest {
 
     private Reservation newReservation() {
         return Reservation.create(new UserId(UUID.randomUUID()), new ResourceId(UUID.randomUUID()),
-                new ZoneRef("zone-1"), NOW, VALIDITY);
+                new ZoneRef(UUID.fromString("11112222-3333-4444-5555-666677778888")), NOW, VALIDITY);
     }
 
     @Test

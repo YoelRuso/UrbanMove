@@ -6,6 +6,7 @@ import com.urbanmove.reservations.application.port.in.PageResult;
 import com.urbanmove.reservations.application.port.in.Requester;
 import com.urbanmove.reservations.application.port.in.Role;
 import com.urbanmove.reservations.application.port.out.EventPublisher;
+import com.urbanmove.reservations.application.port.out.IdempotencyKeys;
 import com.urbanmove.reservations.application.port.out.ReservationRepository;
 import com.urbanmove.reservations.application.port.out.ResourceAvailability;
 import com.urbanmove.reservations.application.port.out.ResourceGateway;
@@ -45,8 +46,9 @@ class ReservationServiceTest {
     private final List<ReservationEvent> events = new ArrayList<>();
     private final EventPublisher publisher = events::add;
     private final MutableClock clock = new MutableClock(NOW);
+    private final InMemoryIdempotencyKeys keys = new InMemoryIdempotencyKeys();
     private final ReservationService service =
-            new ReservationService(reservations, availability, publisher, clock, VALIDITY);
+            new ReservationService(reservations, availability, publisher, keys, clock, VALIDITY);
 
     private final Requester alice = user();
     private final Requester bob = user();
@@ -56,19 +58,65 @@ class ReservationServiceTest {
 
     @Test
     void createSavesReservationInTheResourceZoneAndPublishesEvent() {
-        Reservation reservation = service.create(new CreateReservationCommand(alice, resource));
+        Reservation reservation = service.create(command(alice, resource));
 
         assertThat(reservation.userId()).isEqualTo(alice.userId());
-        assertThat(reservation.zone()).isEqualTo(new ZoneRef("zone-1"));
+        assertThat(reservation.zone()).isEqualTo(new ZoneRef(UUID.fromString("11112222-3333-4444-5555-666677778888")));
         assertThat(reservations.findById(reservation.id())).map(Reservation::status).contains(ReservationStatus.CREATED);
         assertThat(events).extracting(ReservationEvent::type).containsExactly(ReservationEvent.VEHICLE_RESERVED);
     }
 
     @Test
-    void doesNotReserveAResourceThatAlreadyHasAnActiveReservation() {
-        service.create(new CreateReservationCommand(alice, resource));
+    void sameIdempotencyKeyReturnsTheOriginalReservationWithoutPublishingAgain() {
+        Reservation first = service.create(command(alice, resource, "key-1"));
+        Reservation again = service.create(command(alice, resource, "key-1"));
 
-        assertThatThrownBy(() -> service.create(new CreateReservationCommand(bob, resource)))
+        assertThat(again.id()).isEqualTo(first.id());
+        assertThat(events).hasSize(1);
+    }
+
+    @Test
+    void idempotencyKeyIsPerUser() {
+        service.create(command(alice, resource, "key-1"));
+
+        assertThatThrownBy(() -> service.create(command(bob, resource, "key-1")))
+                .isInstanceOf(ResourceUnavailableException.class);
+    }
+
+    @Test
+    void reusingAnIdempotencyKeyForAnotherResourceIsAConflict() {
+        service.create(command(alice, resource, "key-1"));
+
+        assertThatThrownBy(() -> service.create(command(alice, new ResourceId(UUID.randomUUID()), "key-1")))
+                .isInstanceOf(IdempotencyKeyConflictException.class);
+    }
+
+    @Test
+    void anIdempotencyKeySavedConcurrentlyIsAConflictAndPublishesNothing() {
+        keys.concurrentSave = true;
+
+        assertThatThrownBy(() -> service.create(command(alice, resource, "key-1")))
+                .isInstanceOf(IdempotencyKeyConflictException.class);
+        assertThat(events).isEmpty();
+    }
+
+    @Test
+    void eventsCarryTheReservationData() {
+        Reservation reservation = service.create(command(alice, resource));
+
+        ReservationEvent event = events.getFirst();
+        assertThat(event.reservationId()).isEqualTo(reservation.id());
+        assertThat(event.userId()).isEqualTo(alice.userId());
+        assertThat(event.resourceId()).isEqualTo(resource);
+        assertThat(event.zone()).isEqualTo(reservation.zone());
+        assertThat(event.expiresAt()).isEqualTo(reservation.expiresAt());
+    }
+
+    @Test
+    void doesNotReserveAResourceThatAlreadyHasAnActiveReservation() {
+        service.create(command(alice, resource));
+
+        assertThatThrownBy(() -> service.create(command(bob, resource)))
                 .isInstanceOf(ResourceUnavailableException.class);
         assertThat(reservations.data).hasSize(1);
         assertThat(events).hasSize(1);
@@ -76,10 +124,10 @@ class ReservationServiceTest {
 
     @Test
     void reservesAgainAfterTheReservationIsCancelled() {
-        Reservation first = service.create(new CreateReservationCommand(alice, resource));
+        Reservation first = service.create(command(alice, resource));
         service.cancel(first.id(), alice);
 
-        Reservation second = service.create(new CreateReservationCommand(bob, resource));
+        Reservation second = service.create(command(bob, resource));
 
         assertThat(second.status()).isEqualTo(ReservationStatus.CREATED);
     }
@@ -87,11 +135,11 @@ class ReservationServiceTest {
     @Test
     void doesNotReserveWhenAvailabilitySaysNotReservableOrUnknown() {
         availability.reservable = false;
-        assertThatThrownBy(() -> service.create(new CreateReservationCommand(alice, resource)))
+        assertThatThrownBy(() -> service.create(command(alice, resource)))
                 .isInstanceOf(ResourceUnavailableException.class);
 
         availability.known = false;
-        assertThatThrownBy(() -> service.create(new CreateReservationCommand(alice, resource)))
+        assertThatThrownBy(() -> service.create(command(alice, resource)))
                 .isInstanceOf(ResourceUnavailableException.class);
         assertThat(reservations.data).isEmpty();
     }
@@ -100,7 +148,7 @@ class ReservationServiceTest {
     void failsClosedWhenAvailabilityIsUnreachable() {
         availability.unreachable = true;
 
-        assertThatThrownBy(() -> service.create(new CreateReservationCommand(alice, resource)))
+        assertThatThrownBy(() -> service.create(command(alice, resource)))
                 .isInstanceOf(AvailabilityUnreachableException.class);
         assertThat(reservations.data).isEmpty();
         assertThat(events).isEmpty();
@@ -108,13 +156,13 @@ class ReservationServiceTest {
 
     @Test
     void onlyUsersCanCreateReservations() {
-        assertThatThrownBy(() -> service.create(new CreateReservationCommand(admin, resource)))
+        assertThatThrownBy(() -> service.create(command(admin, resource)))
                 .isInstanceOf(ReservationAccessDeniedException.class);
     }
 
     @Test
     void ownerAdminAndSystemCanReadAReservationButOthersCannot() {
-        Reservation reservation = service.create(new CreateReservationCommand(alice, resource));
+        Reservation reservation = service.create(command(alice, resource));
 
         assertThat(service.get(reservation.id(), alice).id()).isEqualTo(reservation.id());
         assertThat(service.get(reservation.id(), admin).id()).isEqualTo(reservation.id());
@@ -131,19 +179,19 @@ class ReservationServiceTest {
 
     @Test
     void usersListOnlyTheirReservationsAndAdminsListAll() {
-        service.create(new CreateReservationCommand(alice, resource));
-        service.create(new CreateReservationCommand(bob, new ResourceId(UUID.randomUUID())));
+        service.create(command(alice, resource));
+        service.create(command(bob, new ResourceId(UUID.randomUUID())));
 
         PageQuery page = new PageQuery(0, 20);
         assertThat(service.list(Optional.empty(), page, alice).items())
                 .extracting(Reservation::userId).containsExactly(alice.userId());
-        assertThat(service.list(Optional.empty(), page, admin).totalElements()).isEqualTo(2);
+        assertThat(service.list(Optional.empty(), page, admin).total()).isEqualTo(2);
         assertThat(service.list(Optional.of(ReservationStatus.CONFIRMED), page, admin).items()).isEmpty();
     }
 
     @Test
     void onlyTheOwnerConfirmsAndConfirmingPublishesNoEvent() {
-        Reservation reservation = service.create(new CreateReservationCommand(alice, resource));
+        Reservation reservation = service.create(command(alice, resource));
 
         assertThatThrownBy(() -> service.confirm(reservation.id(), bob))
                 .isInstanceOf(ReservationAccessDeniedException.class);
@@ -156,7 +204,7 @@ class ReservationServiceTest {
 
     @Test
     void cancelPublishesEvent() {
-        Reservation reservation = service.create(new CreateReservationCommand(alice, resource));
+        Reservation reservation = service.create(command(alice, resource));
 
         Reservation cancelled = service.cancel(reservation.id(), alice);
 
@@ -166,7 +214,7 @@ class ReservationServiceTest {
 
     @Test
     void confirmFailsWhenAnotherOperationChangedTheReservationFirst() {
-        Reservation reservation = service.create(new CreateReservationCommand(alice, resource));
+        Reservation reservation = service.create(command(alice, resource));
         reservations.concurrentStatus = ReservationStatus.EXPIRED;
 
         assertThatThrownBy(() -> service.confirm(reservation.id(), alice))
@@ -175,11 +223,11 @@ class ReservationServiceTest {
 
     @Test
     void expireDueExpiresOnlyOverdueCreatedReservations() {
-        Reservation overdue = service.create(new CreateReservationCommand(alice, resource));
-        Reservation confirmed = service.create(new CreateReservationCommand(alice, new ResourceId(UUID.randomUUID())));
+        Reservation overdue = service.create(command(alice, resource));
+        Reservation confirmed = service.create(command(alice, new ResourceId(UUID.randomUUID())));
         service.confirm(confirmed.id(), alice);
         clock.now = NOW.plus(VALIDITY).minusSeconds(1);
-        Reservation recent = service.create(new CreateReservationCommand(bob, new ResourceId(UUID.randomUUID())));
+        Reservation recent = service.create(command(bob, new ResourceId(UUID.randomUUID())));
 
         clock.now = NOW.plus(VALIDITY);
         int expired = service.expireDue(system);
@@ -263,6 +311,32 @@ class ReservationServiceTest {
         }
     }
 
+    private static CreateReservationCommand command(Requester requester, ResourceId resource) {
+        return command(requester, resource, UUID.randomUUID().toString());
+    }
+
+    private static CreateReservationCommand command(Requester requester, ResourceId resource, String key) {
+        return new CreateReservationCommand(requester, resource, key);
+    }
+
+    private static final class InMemoryIdempotencyKeys implements IdempotencyKeys {
+        final Map<String, ReservationId> data = new HashMap<>();
+        boolean concurrentSave;
+
+        @Override
+        public Optional<ReservationId> find(UserId user, String key) {
+            return Optional.ofNullable(data.get(user.value() + "/" + key));
+        }
+
+        @Override
+        public boolean save(UserId user, String key, ReservationId reservation) {
+            if (concurrentSave) {
+                return false;
+            }
+            return data.putIfAbsent(user.value() + "/" + key, reservation) == null;
+        }
+    }
+
     private static final class FakeAvailability implements ResourceGateway {
         boolean known = true;
         boolean reservable = true;
@@ -273,7 +347,7 @@ class ReservationServiceTest {
             if (unreachable) {
                 throw new AvailabilityUnreachableException("down");
             }
-            return known ? Optional.of(new ResourceAvailability(reservable, new ZoneRef("zone-1"))) : Optional.empty();
+            return known ? Optional.of(new ResourceAvailability(reservable, new ZoneRef(UUID.fromString("11112222-3333-4444-5555-666677778888")))) : Optional.empty();
         }
     }
 

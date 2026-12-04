@@ -12,7 +12,7 @@ class RequesterResolverTest {
     void rejectsEverythingUnlessDevHeadersAreEnabled() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-User-Id", "8d0e5b0e-1111-4d6b-9d55-7b8a3c5d9e01");
-        request.addHeader("X-User-Roles", "ADMIN");
+        request.addHeader("X-Roles", "ADMIN");
 
         assertThatThrownBy(() -> new RequesterResolver(false).resolve(request))
                 .isInstanceOf(UnauthenticatedException.class);
