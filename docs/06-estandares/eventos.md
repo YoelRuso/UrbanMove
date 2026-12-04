@@ -48,7 +48,8 @@ Según el [ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md), aceptado:
 ## Procedimiento para añadir un evento
 
 1. Añadir una fila al [catálogo](../03-eventos/README.md) y a
-   [contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md), y su JSON Schema.
+   [contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md), su JSON Schema y un ejemplo en
+   [src/contracts/events/](../../src/contracts/README.md).
 2. Actualizar las fichas del productor y de los consumidores.
 3. Si cambia un estado del recurso, actualizar [estados-recurso.md](../01-arquitectura/estados-recurso.md).
 4. Comprobar que la [ingesta analítica](../04-lambdas/ingesta-analitica.md) lo trata.

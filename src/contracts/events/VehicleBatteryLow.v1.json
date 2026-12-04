@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/VehicleBatteryLow.v1.json",
+  "title": "VehicleBatteryLow v1",
+  "description": "Detección de batería baja. El productor (Telemetría o la Lambda de detección) sigue por decidir. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "VehicleBatteryLow"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "resourceId",
+        "batteryPercent"
+      ],
+      "properties": {
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Recurso."
+        },
+        "batteryPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    }
+  }
+}

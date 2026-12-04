@@ -54,7 +54,7 @@ No hay campos opcionales por ahora.
 | **JSON Schema por evento** | Se valida en Java y en las Lambdas de Python, y se versiona | Un fichero por evento |
 | AsyncAPI | Es una ampliación del enunciado (§15) | Más trabajo y lo menos urgente |
 
-Se usa JSON Schema en `src/contracts/events/<Evento>.v1.json`, con la tabla del catálogo como
+Se usa JSON Schema en `src/contracts/events/<Evento>.v1.json` ([src/contracts](../../src/contracts/README.md)), con la tabla del catálogo como
 índice. AsyncAPI se puede añadir después encima de esos esquemas.
 
 ## Nombres del bus

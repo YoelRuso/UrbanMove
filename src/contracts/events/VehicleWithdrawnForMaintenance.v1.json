@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/VehicleWithdrawnForMaintenance.v1.json",
+  "title": "VehicleWithdrawnForMaintenance v1",
+  "description": "Recurso retirado por mantenimiento. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "VehicleWithdrawnForMaintenance"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "resourceId",
+        "maintenanceOrderId",
+        "reason"
+      ],
+      "properties": {
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Recurso retirado."
+        },
+        "maintenanceOrderId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Orden de mantenimiento."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Motivo de la retirada."
+        }
+      }
+    }
+  }
+}

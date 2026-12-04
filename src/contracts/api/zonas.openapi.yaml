@@ -1,0 +1,132 @@
+openapi: 3.1.0
+info:
+  title: UrbanMove · Catálogo de zonas
+  version: 1.0.0
+  description: >-
+    Zonas de operación y si se puede aparcar en ellas. Servicio opcional: puede empezar con
+    datos semilla y la misma API. Contrato acordado por el grupo el 4 de diciembre de 2026:
+    ver docs/02-servicios/apis-de-servicios.md.
+security:
+  - bearerAuth: []
+tags:
+  - name: zones
+paths:
+  /api/v1/zones:
+    get:
+      tags: [zones]
+      operationId: listZones
+      summary: Listar zonas
+      description: Cualquier usuario autenticado.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Una página de zonas.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ZonePage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/zones/{zoneId}:
+    get:
+      tags: [zones]
+      operationId: getZone
+      summary: Consultar una zona
+      description: Cualquier usuario autenticado. Viajes la consulta para validar la zona de destino.
+      parameters:
+        - name: zoneId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: La zona.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Zone'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT de Identidad (RS256) con sub, roles, iss y exp. Ver ADR 0004.
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Si falta, la genera el primer servicio que recibe la petición.
+      schema: {type: string, format: uuid}
+    Page:
+      name: page
+      in: query
+      required: false
+      schema: {type: integer, minimum: 0, default: 0}
+    Size:
+      name: size
+      in: query
+      required: false
+      schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+  schemas:
+    ZoneSummary:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    Zone:
+      type: object
+      required: [id, name, parkingAllowed]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        parkingAllowed: {type: boolean}
+    ZonePage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ZoneSummary'}
+        page: {type: integer, minimum: 0}
+        size: {type: integer, minimum: 1}
+        total: {type: integer, minimum: 0}
+    Problem:
+      type: object
+      description: application/problem+json (RFC 9457) con los campos extra code y correlationId.
+      required: [status, code]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        code: {type: string, description: Código de error en MAYUSCULAS_CON_GUION_BAJO.}
+        correlationId: {type: string, format: uuid}
+  responses:
+    BadRequest:
+      description: Validación fallida.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unauthorized:
+      description: Sin token o token no válido.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Forbidden:
+      description: Sin permiso para esta operación.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotFound:
+      description: No existe.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
