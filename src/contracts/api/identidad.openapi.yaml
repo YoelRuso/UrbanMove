@@ -1,0 +1,182 @@
+openapi: 3.1.0
+info:
+  title: UrbanMove · Identidad
+  version: 1.0.0
+  description: >-
+    Mínimo acordado de Identidad: registro, inicio de sesión, clave pública para validar los
+    tokens y asignación de roles (ADR 0004). Contrato acordado por el grupo el 4 de diciembre
+    de 2026: ver docs/02-servicios/apis-de-servicios.md. Los campos de las credenciales no
+    están en el acuerdo: los confirma el responsable de Identidad.
+tags:
+  - name: auth
+  - name: users
+paths:
+  /api/v1/auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Registrar un usuario
+      description: Público. Crea siempre el rol USER y publica UserRegistered.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Credentials'}
+      responses:
+        '201':
+          description: Usuario creado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId]
+                properties:
+                  userId: {type: string, format: uuid}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409':
+          description: Ya existe un usuario con ese correo.
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /api/v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Iniciar sesión
+      description: Público.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Credentials'}
+      responses:
+        '200':
+          description: Token de acceso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accessToken, tokenType, expiresIn]
+                properties:
+                  accessToken: {type: string}
+                  tokenType: {type: string, const: Bearer}
+                  expiresIn: {type: integer, description: Segundos hasta que caduca (900).}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /.well-known/jwks.json:
+    get:
+      tags: [auth]
+      operationId: getJwks
+      summary: Claves públicas para validar los tokens
+      description: Público. Cada servicio la usa para validar el JWT sin llamar a Identidad en cada petición.
+      security: []
+      responses:
+        '200':
+          description: JSON Web Key Set (RFC 7517).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keys]
+                properties:
+                  keys:
+                    type: array
+                    items: {type: object}
+  /api/v1/users/{userId}/roles:
+    put:
+      tags: [users]
+      operationId: setUserRoles
+      summary: Asignar los roles de un usuario
+      description: Rol ADMIN. Así se asignan MAINTENANCE y ADMIN.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roles]
+              properties:
+                roles:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items: {$ref: '#/components/schemas/Role'}
+      responses:
+        '204':
+          description: Roles asignados.
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT de Identidad (RS256) con sub, roles, iss y exp. Ver ADR 0004.
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Si falta, la genera el primer servicio que recibe la petición.
+      schema: {type: string, format: uuid}
+  schemas:
+    Role:
+      type: string
+      enum: [USER, MAINTENANCE, ADMIN, SYSTEM]
+    Credentials:
+      type: object
+      description: Por confirmar por el responsable de Identidad.
+      required: [email, password]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string, minLength: 8, writeOnly: true}
+    Problem:
+      type: object
+      description: application/problem+json (RFC 9457) con los campos extra code y correlationId.
+      required: [status, code]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        code: {type: string, description: Código de error en MAYUSCULAS_CON_GUION_BAJO.}
+        correlationId: {type: string, format: uuid}
+  responses:
+    BadRequest:
+      description: Validación fallida.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unauthorized:
+      description: Sin token o token no válido.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Forbidden:
+      description: Sin permiso para esta operación.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotFound:
+      description: No existe.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}

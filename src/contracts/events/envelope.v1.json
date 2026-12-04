@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/envelope.v1.json",
+  "title": "Sobre común de los eventos v1",
+  "description": "Campos que lleva todo evento de UrbanMove (§6). El contenido propio de cada evento va en payload. Ver docs/03-eventos/contratos-de-eventos.md.",
+  "type": "object",
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "occurredAt",
+    "source",
+    "correlationId",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identificador único del evento. Clave de idempotencia: el consumidor descarta los repetidos."
+    },
+    "eventType": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z]+$",
+      "description": "Nombre del evento en el catálogo, por ejemplo VehicleReserved."
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del contrato del payload."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Momento en que ocurrió el hecho. ISO-8601 en UTC."
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Servicio o Lambda productor, por ejemplo reservas."
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Mismo valor en todo un flujo: petición, eventos y logs."
+    },
+    "payload": {
+      "type": "object",
+      "description": "Contenido propio de cada evento."
+    }
+  }
+}
