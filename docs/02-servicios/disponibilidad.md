@@ -68,7 +68,8 @@ Estado de la implementación:
 - **Qué hace fallar el mensaje** (y, tras tres intentos, lo lleva a la DLQ): una transición que el
   estado actual no permite, un evento de un recurso que no existe, un segundo `VehiclePurchased` del
   mismo recurso, un `schemaVersion` distinto de 1 o un sobre mal formado. Si dos eventos del mismo
-  recurso llegan a la vez, la versión del recurso hace que uno falle y se reintente.
+  recurso llegan a la vez, la versión del recurso hace que uno falle y se reintente. Cada intento
+  fallido deja un `WARN` con el `correlationId`, el tipo y el `eventId` del evento.
 - **Listener de SQS** con Spring Cloud AWS (`@SqsListener`). Lee las colas de
   `urbanmove.events.sqs.queues`: `disponibilidad-reservas-queue`, `disponibilidad-viajes-queue` y
   `disponibilidad-adquisiciones-queue`, según la convención de

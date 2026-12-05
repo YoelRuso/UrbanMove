@@ -35,7 +35,13 @@ public class EventConsumer {
      * @throws RuntimeException          si la aplicación lo rechaza; el mensaje se reintenta
      */
     public void consume(String message) {
-        EventTranslator.Translated translated = translator.translate(message);
+        EventTranslator.Translated translated;
+        try {
+            translated = translator.translate(message);
+        } catch (UnsupportedEventException e) {
+            LOG.warn("Rejected message: {}", e.getMessage());
+            throw e;
+        }
         translated.correlationId().ifPresent(id -> MDC.put(CorrelationId.MDC_KEY, id.toString()));
         try {
             if (translated.event().isEmpty()) {
@@ -47,6 +53,11 @@ public class EventConsumer {
             boolean applied = handler.handle(translated.event().get());
             LOG.info("{} {} {}", applied ? "Applied" : "Discarded duplicate", translated.eventType(),
                     translated.eventId());
+        } catch (RuntimeException e) {
+            // El error que registra después Spring Cloud AWS ya no tiene la correlación del evento: se deja aquí
+            // una línea con ella para poder seguir el flujo en los logs. WARN porque el reintento puede salir bien.
+            LOG.warn("Failed {} {}: {}", translated.eventType(), translated.eventId(), e.getMessage());
+            throw e;
         } finally {
             MDC.remove(CorrelationId.MDC_KEY);
         }
