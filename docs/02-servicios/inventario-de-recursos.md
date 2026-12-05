@@ -74,8 +74,11 @@ Estado de la implementación:
 - **Listener de SQS** con Spring Cloud AWS (`@SqsListener`). Lee `inventario-adquisiciones-queue`, según
   la convención de [contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md#nombres-del-bus), y
   acepta los mensajes de SNS en bruto o envueltos en una notificación.
-- **Falta** crear la cola, su DLQ y la suscripción al tópico de Adquisiciones en Terraform, como en
-  Disponibilidad.
+- **Terraform.** El tópico `urbanmove-adquisiciones-events`, la cola, su DLQ (`maxReceiveCount = 3`) y
+  la suscripción en bruto están en `src/infra/local/bus-adquisiciones.tf`, con el módulo reutilizable
+  `src/infra/modules/consumer-queue`. El tiempo de visibilidad es el de SQS por defecto (30 s) mientras
+  siga abierto en [contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md#nombres-del-bus).
+- **Probado a mano** contra LocalStack: [probar-inventario-en-local.md](../07-devops/probar-inventario-en-local.md).
 
 ## 7. Dependencias de otros servicios
 
