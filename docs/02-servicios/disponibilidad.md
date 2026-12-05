@@ -69,8 +69,15 @@ Estado de la implementación:
   estado actual no permite, un evento de un recurso que no existe, un segundo `VehiclePurchased` del
   mismo recurso, un `schemaVersion` distinto de 1 o un sobre mal formado. Si dos eventos del mismo
   recurso llegan a la vez, la versión del recurso hace que uno falle y se reintente.
-- **Falta el listener de SQS.** El adaptador `EventConsumer` recibe el cuerpo del mensaje y no depende
-  del transporte; el listener solo tendrá que llamarlo.
+- **Listener de SQS** con Spring Cloud AWS (`@SqsListener`). Lee las colas de
+  `urbanmove.events.sqs.queues`: `disponibilidad-reservas-queue`, `disponibilidad-viajes-queue` y
+  `disponibilidad-adquisiciones-queue`, según la convención de
+  [contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md#nombres-del-bus). Las de
+  mantenimiento y telemetría se añaden cuando sus eventos cambien el estado. Si el mensaje falla no se
+  borra, así que vuelve a la cola y tras tres intentos pasa a la DLQ. Acepta el sobre en bruto
+  (`raw_message_delivery`) o envuelto en la notificación de SNS.
+- **Falta crear esas colas en Terraform.** El spike de `src/infra/local/` solo tiene la cola de ejemplo
+  de Reservas.
 
 ## 7. Dependencias de otros servicios
 
@@ -94,18 +101,24 @@ Esquema en `src/services/disponibilidad/src/main/resources/db/migration/` (Flywa
   - `application`: puertos de entrada `AvailabilityQueries` y `ResourceEventHandler` (con
     `ResourceEvent`), puertos de salida `ResourceRepository` y `ProcessedEvents`, y
     `AvailabilityService`, que comprueba también los permisos. Java puro.
-  - `adapter.in.rest` (`AvailabilityController`), `adapter.in.events` (`EventConsumer` y
-    `EventTranslator`, que lee el sobre e ignora los campos que no conoce) y `adapter.out.persistence`
-    (JDBC, sin JPA, con escrituras condicionadas a la versión).
+  - `adapter.in.rest` (`AvailabilityController`), `adapter.in.sqs` (`SqsEventListener`),
+    `adapter.in.events` (`EventConsumer` y `EventTranslator`, que lee el sobre e ignora los campos que
+    no conoce, sin depender del transporte) y `adapter.out.persistence` (JDBC, sin JPA, con escrituras
+    condicionadas a la versión).
   - `config`: conecta puertos y adaptadores y envuelve cada caso de uso en una transacción.
   - `HexagonalRulesTest` falla si `domain` o `application` importan Spring, Jakarta, Jackson, AWS o los
     adaptadores.
 - Si los eventos de un recurso llegan desordenados (por ejemplo `RideStarted` antes que
   `VehicleReserved`), el segundo falla y acaba en la DLQ. El orden sigue abierto en
   [eventos.md](../06-estandares/eventos.md).
+- `SqsEventListenerTest` prueba el listener contra ElasticMQ, un SQS compatible que no pide token, para
+  que corra también en la CI: lectura de dos colas, los dos formatos de SNS y la DLQ tras tres intentos.
+  Los demás tests desactivan el listener (`urbanmove.events.sqs.enabled=false` en
+  `src/test/resources/config/`).
 - Para probarlo en local sin Docker Compose, `TestAvailabilityApplication` (en los tests) arranca el
   servicio con un PostgreSQL de Testcontainers. Con `SERVER_PORT=8082` queda en el puerto que espera
-  Reservas.
+  Reservas. Para leer de LocalStack, `SPRING_CLOUD_AWS_SQS_ENDPOINT=http://localhost:4566` y las colas
+  creadas; sin SQS, `URBANMOVE_EVENTS_SQS_ENABLED=false`.
 
 - Participa en "cómo se evita reservar dos veces el mismo recurso" (§18).
 
