@@ -1,12 +1,20 @@
 package com.urbanmove.reservations.application.port.out;
 
+import com.urbanmove.reservations.application.AvailabilityUnreachableException;
 import com.urbanmove.reservations.domain.ResourceId;
 
-/** Puerto de salida: tomar y liberar un recurso en el servicio que decide si es reservable. */
+import java.util.Optional;
+
+/**
+ * Puerto de salida: preguntar a Disponibilidad si un recurso es reservable. Disponibilidad no tiene
+ * escrituras; se entera de las reservas por los eventos.
+ */
 public interface ResourceGateway {
 
-    /** Devuelve {@code true} si el recurso se ha tomado para esta reserva. */
-    boolean acquire(ResourceId resourceId);
-
-    void release(ResourceId resourceId);
+    /**
+     * Devuelve vacío si Disponibilidad no conoce el recurso.
+     *
+     * @throws AvailabilityUnreachableException si Disponibilidad no responde o responde con error
+     */
+    Optional<ResourceAvailability> availabilityOf(ResourceId resourceId);
 }
