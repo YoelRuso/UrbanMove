@@ -13,7 +13,7 @@ import java.util.UUID;
  * misma transacción que el cambio de la reserva. Así no se pierde un evento si el bus no está disponible.
  * El {@code correlationId} es el de la petición en curso.
  *
- * <p>Falta el relay que lee el outbox y envía {@code envelope} a SNS.
+ * <p>{@link OutboxRelay} lee el outbox y envía {@code envelope} a SNS.
  */
 @Component
 class OutboxPublisher implements EventPublisher {

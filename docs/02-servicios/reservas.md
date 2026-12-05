@@ -66,7 +66,18 @@ el catálogo y nadie lo consume. Payloads en
 [contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md).
 
 Implementado: los tres eventos se escriben en el outbox con el sobre común y el payload completo, en la
-columna `envelope`, y cumplen su JSON Schema. `source` es `reservas`. El relay a SNS está pendiente.
+columna `envelope`, y cumplen su JSON Schema. `source` es `reservas`.
+
+El relay `OutboxRelay` publica en `urbanmove-reservas-events` (`urbanmove.events.sns.topic-arn`,
+variable `RESERVATIONS_TOPIC_ARN`) cada segundo, en lotes de hasta 100 y en el orden en que ocurrieron:
+
+- Envía `envelope` tal cual, con el atributo `eventType` para los filtros de suscripción.
+- Marca cada fila con `published_at` al publicarla. Si SNS falla, para el lote y lo reintenta en la
+  siguiente pasada: el evento no se pierde ni se adelanta otro.
+- `FOR UPDATE SKIP LOCKED` evita que dos réplicas publiquen la misma fila.
+- Si el proceso cae entre publicar y marcar, el evento se publica dos veces; los consumidores lo
+  descartan por su `eventId`.
+- Las filas publicadas no se borran todavía.
 
 ## 6. Eventos que consume
 
@@ -110,7 +121,7 @@ base local con filas anteriores hay que recrearla con `docker compose down -v`.
     `ReservationService`, que
     comprueba también los permisos. Java puro.
   - `adapter.out.persistence` (JPA, con escrituras condicionales, e `IdempotencyKeyJdbcAdapter`),
-    `adapter.out.outbox` (`EventEnvelope` y el outbox; el relay a SNS está pendiente),
+    `adapter.out.outbox` (`EventEnvelope`, el outbox y `OutboxRelay`, que lo publica con `SnsBusPublisher`),
     `adapter.out.http` (`AvailabilityClient`), `adapter.in.rest` (`ReservationController`,
     `RequesterResolver`, `CorrelationIdFilter` y `RestExceptionHandler`) y
     `adapter.in.sqs` (vacío: falta el consumidor de `RideStarted`).
