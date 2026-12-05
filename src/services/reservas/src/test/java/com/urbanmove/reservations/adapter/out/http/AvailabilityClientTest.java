@@ -7,6 +7,9 @@ import com.urbanmove.reservations.domain.ResourceId;
 import com.urbanmove.reservations.domain.ZoneRef;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -23,12 +26,45 @@ class AvailabilityClientTest {
     private static final ResourceId RESOURCE = new ResourceId(UUID.randomUUID());
 
     private HttpServer server;
+    /** Cabeceras de la última petición que recibió el servidor falso. */
+    private volatile com.sun.net.httpserver.Headers received;
 
     @AfterEach
     void stop() {
+        RequestContextHolder.resetRequestAttributes();
         if (server != null) {
             server.stop(0);
         }
+    }
+
+    @Test
+    void forwardsTheIdentityOfTheCurrentRequest() throws IOException {
+        MockHttpServletRequest incoming = new MockHttpServletRequest();
+        incoming.addHeader("Authorization", "Bearer test-token");
+        incoming.addHeader("X-User-Id", "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d");
+        incoming.addHeader("X-Roles", "USER");
+        incoming.addHeader("X-Other", "not forwarded");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(incoming));
+        AvailabilityClient client = clientFor(200,
+                "{\"reservable\":true,\"zoneId\":\"22223333-4444-4555-8666-777788889999\"}", Duration.ZERO);
+
+        client.availabilityOf(RESOURCE);
+
+        assertThat(received.getFirst("Authorization")).isEqualTo("Bearer test-token");
+        assertThat(received.getFirst("X-User-Id")).isEqualTo("a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d");
+        assertThat(received.getFirst("X-Roles")).isEqualTo("USER");
+        assertThat(received.containsKey("X-Other")).isFalse();
+    }
+
+    @Test
+    void outsideARequestItSendsNoIdentity() throws IOException {
+        AvailabilityClient client = clientFor(200,
+                "{\"reservable\":true,\"zoneId\":\"22223333-4444-4555-8666-777788889999\"}", Duration.ZERO);
+
+        client.availabilityOf(RESOURCE);
+
+        assertThat(received.containsKey("Authorization")).isFalse();
+        assertThat(received.containsKey("X-User-Id")).isFalse();
     }
 
     @Test
@@ -70,6 +106,7 @@ class AvailabilityClientTest {
     private AvailabilityClient clientFor(int status, String body, Duration delay) throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/api/v1/availability/" + RESOURCE.value(), exchange -> {
+            received = exchange.getRequestHeaders();
             try {
                 Thread.sleep(delay);
             } catch (InterruptedException e) {

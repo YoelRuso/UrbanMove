@@ -81,8 +81,9 @@ Disponibilidad no responde, falla cerrado: 503 `AVAILABILITY_UNREACHABLE` y no s
 
 Estado de la implementación: `AvailabilityClient` (`urbanmove.availability.base-url`, variable
 `AVAILABILITY_BASE_URL`). 404 o `reservable: false` dan 409; timeout, error de red o 5xx dan 503 y no
-se reserva. Reenvía `X-Correlation-Id`. Faltan los reintentos, el circuit breaker y reenviar
-`Authorization`. Reservas ya no
+se reserva. Reenvía `X-Correlation-Id` y la identidad de la petición (`Authorization` y, en el perfil
+local, `X-User-Id` y `X-Roles`): sin ella Disponibilidad responde 401. Faltan los reintentos y el
+circuit breaker. Reservas ya no
 llama a Disponibilidad para liberar el recurso: Disponibilidad se entera por los eventos.
 
 ## 8. Almacenamiento
