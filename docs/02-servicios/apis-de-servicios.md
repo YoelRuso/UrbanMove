@@ -104,7 +104,6 @@ No lo cubre el acuerdo y sigue por decidir:
 
 - Cómo obtiene la Lambda su token con rol `SYSTEM`. Opciones: un cliente de servicio en Identidad o
   una clave guardada en Secrets Manager.
-- La fórmula del coste preliminar. La versión 1 usaría una tarifa fija por minuto configurable.
 - Si Zonas se implementa o se resuelve con datos semilla.
 
 ## Relacionado
