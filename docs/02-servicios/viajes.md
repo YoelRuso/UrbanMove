@@ -110,6 +110,9 @@ Esquema en `src/services/viajes/src/main/resources/db/migration/` (Flyway), con 
 - Candidato a vista de componentes en el PDF (§4.2) y a diagrama de secuencia de inicio de viaje.
 - La sección 2 menciona la "facturación simulada" como posible data mart; aquí solo se calcula
   un coste preliminar.
+- Probado a mano el 5 de diciembre de 2026 con Reservas real, las dobles de Disponibilidad y Zonas, y
+  LocalStack: los 23 casos respondieron lo esperado y `RideStarted` y `RideFinished` llegaron a SQS por
+  SNS cumpliendo su JSON Schema ([probar-viajes-en-local.md](../07-devops/probar-viajes-en-local.md)).
 - Falta: validar el JWT (hoy solo el perfil local de cabeceras), el tópico y las colas en Terraform, las
   métricas `rides_started_total` y `rides_finished_total`, y borrar las filas publicadas del outbox.
 
@@ -118,3 +121,4 @@ Esquema en `src/services/viajes/src/main/resources/db/migration/` (Flyway), con 
 - [reservas.md](reservas.md)
 - [catalogo-de-zonas.md](catalogo-de-zonas.md)
 - [flujo-usuario.md](../09-flujos/flujo-usuario.md)
+- [probar-viajes-en-local.md](../07-devops/probar-viajes-en-local.md)
