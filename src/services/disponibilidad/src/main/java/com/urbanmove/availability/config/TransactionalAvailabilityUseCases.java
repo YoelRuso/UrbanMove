@@ -1,0 +1,46 @@
+package com.urbanmove.availability.config;
+
+import com.urbanmove.availability.application.AvailabilityService;
+import com.urbanmove.availability.application.port.in.AvailabilityQueries;
+import com.urbanmove.availability.application.port.in.PageQuery;
+import com.urbanmove.availability.application.port.in.PageResult;
+import com.urbanmove.availability.application.port.in.Requester;
+import com.urbanmove.availability.application.port.in.ReservableFilter;
+import com.urbanmove.availability.application.port.in.ResourceEvent;
+import com.urbanmove.availability.application.port.in.ResourceEventHandler;
+import com.urbanmove.availability.domain.Resource;
+import com.urbanmove.availability.domain.ResourceId;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Envuelve cada caso de uso en una transacción. Así la aplicación sigue en Java puro y marcar el evento
+ * como tratado y cambiar el estado se guardan juntos o no se guarda ninguno.
+ */
+class TransactionalAvailabilityUseCases implements AvailabilityQueries, ResourceEventHandler {
+
+    private final AvailabilityService delegate;
+    private final TransactionTemplate tx;
+    private final TransactionTemplate readOnlyTx;
+
+    TransactionalAvailabilityUseCases(AvailabilityService delegate, TransactionTemplate tx,
+                                      TransactionTemplate readOnlyTx) {
+        this.delegate = delegate;
+        this.tx = tx;
+        this.readOnlyTx = readOnlyTx;
+    }
+
+    @Override
+    public PageResult<Resource> listReservable(ReservableFilter filter, PageQuery page, Requester requester) {
+        return readOnlyTx.execute(status -> delegate.listReservable(filter, page, requester));
+    }
+
+    @Override
+    public Resource get(ResourceId id, Requester requester) {
+        return readOnlyTx.execute(status -> delegate.get(id, requester));
+    }
+
+    @Override
+    public boolean handle(ResourceEvent event) {
+        return Boolean.TRUE.equals(tx.execute(status -> delegate.handle(event)));
+    }
+}
