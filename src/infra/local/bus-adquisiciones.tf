@@ -1,6 +1,6 @@
 # Bus de Adquisiciones (ADR 0002): su tópico y las colas de los consumidores de VehiclePurchased.
 # Los nombres siguen la convención acordada (docs/03-eventos/contratos-de-eventos.md#nombres-del-bus).
-# Disponibilidad también consume este tópico: cuando se añada, basta otro módulo como el de Inventario.
+# La cola de Disponibilidad para este tópico está en bus-flujo-usuario.tf.
 
 resource "aws_sns_topic" "adquisiciones_events" {
   name = "urbanmove-adquisiciones-events"
