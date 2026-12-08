@@ -27,8 +27,8 @@ Reserva: `id`, `userId`, `resourceId`, `zoneId`, `status`, `createdAt`, `expires
 activa en `CREATED` y `CONFIRMED`. Acordado el 4 de diciembre de 2026: ver
 [estado-y-reservas.md](../01-arquitectura/estado-y-reservas.md).
 
-Implementado salvo `USED`, que llega con el consumidor de `RideStarted`. Una reserva `CREATED`
-vencida ya no se confirma ni se cancela.
+Una reserva `CREATED` vencida ya no se confirma ni se cancela, pero sí pasa a `USED` si llega
+`RideStarted` antes de que la expiren.
 
 ## 4. API
 
@@ -83,6 +83,17 @@ variable `RESERVATIONS_TOPIC_ARN`) cada segundo, en lotes de hasta 100 y en el o
 
 `RideStarted`, que pasa la reserva a `USED` cuando el viaje se inicia con reserva.
 
+Implementado en `RideEventListener`, que lee `reservas-viajes-queue`. Está apagado por defecto y se
+activa con `RIDE_EVENTS_ENABLED=true`.
+
+- Los viajes sin reserva y los demás eventos del tópico se ignoran.
+- Los repetidos se descartan por `eventId` (tabla `processed_event`, en la misma transacción).
+- Falla, y tras tres intentos va a la DLQ, si la versión no es la 1, si la reserva no existe, si es de
+  otro recurso o si ya no está activa (por ejemplo, expirada antes de que llegue el evento).
+
+Falta crear en Terraform la cola, su DLQ y la suscripción al tópico de Viajes. Comprobado en
+LocalStack el 8 de diciembre de 2026 enviando el mensaje directamente a la cola, sin pasar por SNS.
+
 ## 7. Dependencias de otros servicios
 
 Al crear, consulta `GET /api/v1/availability/{resourceId}` de [Disponibilidad](disponibilidad.md).
@@ -102,7 +113,7 @@ llama a Disponibilidad para liberar el recurso: Disponibilidad se entera por los
 PostgreSQL, con una base de datos propia ([acuerdos.md](../10-equipo/acuerdos.md)).
 
 Esquema provisional en `src/services/reservas/src/main/resources/db/migration/` (Flyway): tabla
-`reservation` y tabla `outbox`, que se escribe en la misma transacción que la reserva. `V2` añade
+`reservation`, tabla `processed_event` (`V5`) y tabla `outbox`, que se escribe en la misma transacción que la reserva. `V2` añade
 `zone_id`, `confirmed_at` y `cancelled_at`, y el índice único parcial `reservation_active_resource`
 (una reserva activa por recurso). `V3` pasa `zone_id` a UUID y añade al outbox `correlation_id`,
 `schema_version` y `envelope` (JSONB). `V4` crea `idempotency_key` (usuario, clave y reserva). Una
@@ -124,7 +135,7 @@ base local con filas anteriores hay que recrearla con `docker compose down -v`.
     `adapter.out.outbox` (`EventEnvelope`, el outbox y `OutboxRelay`, que lo publica con `SnsBusPublisher`),
     `adapter.out.http` (`AvailabilityClient`), `adapter.in.rest` (`ReservationController`,
     `RequesterResolver`, `CorrelationIdFilter` y `RestExceptionHandler`) y
-    `adapter.in.sqs` (vacío: falta el consumidor de `RideStarted`).
+    `adapter.in.sqs` (`RideEventListener`).
   - `config`: conecta puertos y adaptadores, envuelve cada caso de uso en una transacción y tiene
     `CorrelationId` y el formato JSON de los logs.
   - El test `HexagonalRulesTest` falla si `domain` o `application` importan Spring, JPA, AWS o

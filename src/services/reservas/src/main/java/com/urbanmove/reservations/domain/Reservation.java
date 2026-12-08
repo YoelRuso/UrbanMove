@@ -9,8 +9,8 @@ import java.util.Optional;
  * Agregado raíz. Java puro: sin Spring, JPA ni AWS.
  *
  * <p>Transiciones acordadas (docs/01-arquitectura/estado-y-reservas.md):
- * {@code CREATED} pasa a {@code CONFIRMED}, {@code CANCELLED} o {@code EXPIRED}; {@code CONFIRMED} solo
- * a {@code CANCELLED}. Una reserva {@code CREATED} vencida ya no se confirma ni se cancela: la expira el
+ * {@code CREATED} pasa a {@code CONFIRMED}, {@code CANCELLED}, {@code EXPIRED} o {@code USED};
+ * {@code CONFIRMED}, a {@code CANCELLED} o {@code USED}. Una reserva {@code CREATED} vencida ya no se confirma ni se cancela: la expira el
  * proceso de expiración.
  */
 public final class Reservation {
@@ -77,6 +77,17 @@ public final class Reservation {
             throw new InvalidTransitionException(id, status, ReservationStatus.EXPIRED);
         }
         status = ReservationStatus.EXPIRED;
+    }
+
+    /**
+     * Ha empezado el viaje. No mira {@code expiresAt}: si la reserva sigue activa, el recurso seguía
+     * retenido para este usuario.
+     */
+    public void use() {
+        if (!status.isActive()) {
+            throw new InvalidTransitionException(id, status, ReservationStatus.USED);
+        }
+        status = ReservationStatus.USED;
     }
 
     /** Ha llegado {@code expiresAt}. Solo tiene efecto mientras la reserva está en {@code CREATED}. */
