@@ -28,7 +28,7 @@ el resto son ampliaciones valorables**, pero no dice cuáles son las obligatoria
   usa colas SQS y EventBridge Scheduler para las tareas programadas. En el sandbox solo se ha
   probado crear reglas programadas de EventBridge ([despliegue.md](../07-devops/despliegue.md)).
 
-> PENDIENTE: comprobar que LocalStack ejecuta el runtime `python3.14`; si no, usar `python3.13`.
+LocalStack ejecuta `python3.14` (comprobado el 8 de diciembre de 2026).
 
 > PENDIENTE: definir cómo se comparten con las Lambdas los esquemas de eventos que también usan los servicios en Java (p. ej. JSON Schema común).
 

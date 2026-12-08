@@ -11,7 +11,7 @@ variable "reservations_base_url" {
 }
 
 variable "lambda_runtime" {
-  description = "Runtime de las Lambdas. Si LocalStack no ejecuta python3.14, usar python3.13."
+  description = "Runtime de las Lambdas."
   type        = string
   default     = "python3.14"
 }

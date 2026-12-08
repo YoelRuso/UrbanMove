@@ -47,7 +47,12 @@ hasta decidir el token, y entonces solo cambia `auth_headers()`.
 Cada ejecución genera un `X-Correlation-Id`, lo envía a Reservas y lo escribe en un log JSON con el
 número de reservas expiradas.
 
-Sin comprobar: la ejecución en LocalStack (runtime `python3.14` y disparo del Scheduler).
+Comprobado en LocalStack el 8 de diciembre de 2026: el Scheduler la invoca cada minuto con
+`python3.14` y una reserva vencida pasa a `EXPIRED`. En AWS no se ha probado.
+
+Para repetirlo: arrancar LocalStack (`docker compose up -d localstack`), Reservas como en
+[probar-reservas-en-local.md](../07-devops/probar-reservas-en-local.md) (con validez de 20 s) y
+`terraform apply` en `src/infra/local`. Después, crear una reserva y esperar hasta un minuto y medio.
 
 ## Parámetros
 
