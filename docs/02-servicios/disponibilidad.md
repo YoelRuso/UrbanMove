@@ -77,8 +77,7 @@ Estado de la implementación:
   mantenimiento y telemetría se añaden cuando sus eventos cambien el estado. Si el mensaje falla no se
   borra, así que vuelve a la cola y tras tres intentos pasa a la DLQ. Acepta el sobre en bruto
   (`raw_message_delivery`) o envuelto en la notificación de SNS.
-- **Falta crear esas colas en Terraform.** El spike de `src/infra/local/` solo tiene la cola de ejemplo
-  de Reservas.
+- Las tres colas, sus DLQ y las suscripciones están en `src/infra/local/bus-flujo-usuario.tf`.
 
 ## 7. Dependencias de otros servicios
 

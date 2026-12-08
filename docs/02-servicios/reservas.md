@@ -91,8 +91,8 @@ activa con `RIDE_EVENTS_ENABLED=true`.
 - Falla, y tras tres intentos va a la DLQ, si la versión no es la 1, si la reserva no existe, si es de
   otro recurso o si ya no está activa (por ejemplo, expirada antes de que llegue el evento).
 
-Falta crear en Terraform la cola, su DLQ y la suscripción al tópico de Viajes. Comprobado en
-LocalStack el 8 de diciembre de 2026 enviando el mensaje directamente a la cola, sin pasar por SNS.
+La cola, su DLQ y la suscripción están en `src/infra/local/bus-flujo-usuario.tf`. Probado el 8 de
+diciembre de 2026 dentro del [flujo de usuario](../07-devops/probar-flujo-usuario-en-local.md).
 
 ## 7. Dependencias de otros servicios
 
