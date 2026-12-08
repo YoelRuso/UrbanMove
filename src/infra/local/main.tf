@@ -23,10 +23,12 @@ provider "aws" {
   skip_credentials_validation = true
   skip_metadata_api_check     = true
   skip_requesting_account_id  = true
+  s3_use_path_style           = true
 
   endpoints {
     iam       = var.localstack_endpoint
     lambda    = var.localstack_endpoint
+    s3        = var.localstack_endpoint
     scheduler = var.localstack_endpoint
     sns       = var.localstack_endpoint
     sqs       = var.localstack_endpoint
