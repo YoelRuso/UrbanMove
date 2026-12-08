@@ -26,6 +26,7 @@ documentación arquitectónica completa (§13.3).
 | 0003 | [Una instancia RDS con una base de datos por servicio](0003-una-instancia-rds-con-una-base-de-datos-por-servicio.md) | aceptado | 2026-10-27 |
 | 0004 | [Autenticación con JWT propio de Identidad](0004-autenticacion-con-jwt-propio.md) | aceptado | 2026-12-04 |
 | 0005 | [Disponibilidad, dueña del estado operativo del recurso](0005-disponibilidad-duena-del-estado-operativo.md) | aceptado | 2026-12-04 |
+| 0006 | [Ingesta por colas hacia un Data Lake en S3](0006-ingesta-y-data-lake-en-s3.md) | aceptado | 2026-12-08 |
 
 El grupo aceptó los ADR 0001 a 0003 el 4 de diciembre de 2026, junto con los
 [contratos compartidos](../10-equipo/contratos-compartidos.md), de los que salen el 0004 y el 0005.
