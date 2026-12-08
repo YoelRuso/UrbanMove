@@ -1,7 +1,10 @@
 package com.urbanmove.reservations.config;
 
 import com.urbanmove.reservations.application.ReservationService;
+import com.urbanmove.reservations.application.RideStartedService;
 import com.urbanmove.reservations.application.port.in.ReservationUseCases;
+import com.urbanmove.reservations.application.port.in.RideEventHandler;
+import com.urbanmove.reservations.application.port.out.ProcessedEvents;
 import com.urbanmove.reservations.application.port.out.EventPublisher;
 import com.urbanmove.reservations.application.port.out.IdempotencyKeys;
 import com.urbanmove.reservations.application.port.out.ReservationRepository;
@@ -26,6 +29,15 @@ class ReservationConfig {
     @Bean
     Clock clock() {
         return Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000));
+    }
+
+    @Bean
+    RideEventHandler rideEventHandler(ReservationRepository reservations, ProcessedEvents processedEvents,
+                                      Clock clock, PlatformTransactionManager txManager) {
+        RideStartedService service = new RideStartedService(reservations, processedEvents, clock);
+        TransactionTemplate tx = new TransactionTemplate(txManager);
+        return (eventId, reservation, resource) ->
+                tx.execute(status -> service.rideStarted(eventId, reservation, resource));
     }
 
     @Bean
