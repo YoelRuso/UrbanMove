@@ -120,6 +120,7 @@ Secuencia prevista. Se concretará cuando exista el código de los servicios.
 
 - [probar-reservas-en-local.md](probar-reservas-en-local.md): arrancar Reservas solo y probarlo a mano
 - [probar-viajes-en-local.md](probar-viajes-en-local.md): Viajes con Reservas y los eventos en LocalStack
+- [probar-inventario-en-local.md](probar-inventario-en-local.md): Inventario con altas por SNS en LocalStack
 - [ADR 0001: emulación local de AWS con LocalStack](../08-adr/0001-emulacion-local-de-aws-con-localstack.md)
 - [infraestructura.md](infraestructura.md)
 - [pipeline.md](pipeline.md)
