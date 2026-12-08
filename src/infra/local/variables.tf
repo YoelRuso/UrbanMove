@@ -3,3 +3,15 @@ variable "localstack_endpoint" {
   type        = string
   default     = "http://localhost:4566"
 }
+
+variable "reservations_base_url" {
+  description = "URL de Reservas vista desde el contenedor de la Lambda. Por defecto, Reservas en el equipo."
+  type        = string
+  default     = "http://host.docker.internal:8080"
+}
+
+variable "lambda_runtime" {
+  description = "Runtime de las Lambdas. Si LocalStack no ejecuta python3.14, usar python3.13."
+  type        = string
+  default     = "python3.14"
+}
