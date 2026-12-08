@@ -25,11 +25,12 @@ reservable" o "no se puede aparcar", y `99999999` da 500. Cualquier otro valor e
 
 ## Preparar el bus
 
-El tópico de Viajes aún no está en Terraform, así que se crea a mano con una cola de prueba suscrita:
+El tópico `urbanmove-viajes-events` lo crea Terraform (`terraform apply` en `src/infra/local`). Para
+leer sus eventos se añade a mano una cola de prueba suscrita:
 
 ```bash
 A="docker exec localstack awslocal"
-T=$($A sns create-topic --name urbanmove-viajes-events --query TopicArn --output text)
+T=arn:aws:sns:us-east-1:000000000000:urbanmove-viajes-events
 Q=$($A sqs create-queue --queue-name prueba-viajes-queue --query QueueUrl --output text)
 QA=$($A sqs get-queue-attributes --queue-url $Q --attribute-names QueueArn --query Attributes.QueueArn --output text)
 $A sns subscribe --topic-arn $T --protocol sqs --notification-endpoint $QA --attributes RawMessageDelivery=true

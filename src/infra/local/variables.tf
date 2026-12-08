@@ -7,7 +7,7 @@ variable "localstack_endpoint" {
 variable "reservations_base_url" {
   description = "URL de Reservas vista desde el contenedor de la Lambda. Por defecto, Reservas en el equipo."
   type        = string
-  default     = "http://host.docker.internal:8080"
+  default     = "http://host.docker.internal:8081"
 }
 
 variable "lambda_runtime" {
