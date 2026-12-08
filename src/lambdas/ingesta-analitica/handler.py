@@ -78,7 +78,10 @@ def check(event):
     if event is None:
         return "No es un objeto JSON"
     name = f"{event.get('eventType')}.v{event.get('schemaVersion')}.json"
-    if not re.fullmatch(r"[A-Za-z]+\.v\d+\.json", name) or not (SCHEMAS / name).is_file():
+    if (
+        not re.fullmatch(r"[A-Za-z]+\.v\d+\.json", name)
+        or not (SCHEMAS / name).is_file()
+    ):
         return f"Sin contrato para {name}"
     try:
         schema.validate(event, load_schema(name), load_schema)
@@ -124,7 +127,10 @@ def handler(event, context):
     for record in event["Records"]:
         try:
             ingest(record["body"], record["messageId"])
-        except Exception as error:
-            log("ERROR", f"No se pudo ingerir: {error!r}", messageId=record["messageId"])
+        # Cualquier fallo de un mensaje se devuelve en batchItemFailures para no reintentar el lote.
+        except Exception as error:  # noqa: BLE001
+            log(
+                "ERROR", f"No se pudo ingerir: {error!r}", messageId=record["messageId"]
+            )
             failures.append({"itemIdentifier": record["messageId"]})
     return {"batchItemFailures": failures}
