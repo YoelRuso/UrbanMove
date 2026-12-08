@@ -9,6 +9,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.0"
+    }
   }
 }
 
@@ -21,9 +25,12 @@ provider "aws" {
   skip_requesting_account_id  = true
 
   endpoints {
-    sns = var.localstack_endpoint
-    sqs = var.localstack_endpoint
-    sts = var.localstack_endpoint
+    iam       = var.localstack_endpoint
+    lambda    = var.localstack_endpoint
+    scheduler = var.localstack_endpoint
+    sns       = var.localstack_endpoint
+    sqs       = var.localstack_endpoint
+    sts       = var.localstack_endpoint
   }
 }
 

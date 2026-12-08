@@ -98,7 +98,8 @@ No están en este PR porque dependen de decisiones o de código que aún no exis
 
 - Publicar las imágenes en un registro (ECR o GHCR) y desplegar: depende del registro y de la cuenta
   de AWS ([despliegue.md](despliegue.md)).
-- Empaquetar las Lambdas con un comando versionado, cuando exista la primera.
+- Empaquetar las Lambdas en el CI. Hoy las empaqueta Terraform al aplicar (`archive_file`), no el
+  workflow.
 - Pruebas de integración contra LocalStack en el CI: necesitan un token de LocalStack como secreto.
 - Proteger `develop` y `main` exigiendo el check **CI completo**. Hoy ninguna de las dos está
   protegida en GitHub ([git-y-pull-requests.md](../06-estandares/git-y-pull-requests.md)).
