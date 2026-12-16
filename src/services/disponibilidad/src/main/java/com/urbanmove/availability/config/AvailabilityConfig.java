@@ -23,10 +23,11 @@ class AvailabilityConfig {
 
     @Bean
     TransactionalAvailabilityUseCases availabilityUseCases(ResourceRepository resources, ProcessedEvents processedEvents,
-                                                           Clock clock, PlatformTransactionManager txManager) {
+                                                           AvailabilityMetrics metrics, Clock clock,
+                                                           PlatformTransactionManager txManager) {
         AvailabilityService service = new AvailabilityService(resources, processedEvents, clock);
         TransactionTemplate readOnly = new TransactionTemplate(txManager);
         readOnly.setReadOnly(true);
-        return new TransactionalAvailabilityUseCases(service, new TransactionTemplate(txManager), readOnly);
+        return new TransactionalAvailabilityUseCases(service, new TransactionTemplate(txManager), readOnly, metrics);
     }
 }

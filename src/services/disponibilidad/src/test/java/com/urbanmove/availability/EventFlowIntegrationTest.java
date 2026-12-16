@@ -11,6 +11,7 @@ import com.urbanmove.availability.domain.InvalidTransitionException;
 import com.urbanmove.availability.domain.Resource;
 import com.urbanmove.availability.domain.ResourceId;
 import com.urbanmove.availability.domain.ResourceState;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,6 +34,8 @@ class EventFlowIntegrationTest {
 
     private static final Requester SYSTEM = new Requester(UUID.randomUUID(), Set.of(Role.SYSTEM));
     private static final String EXAMPLE_RESOURCE = "f0e1d2c3-b4a5-4968-8776-5a4b3c2d1e0f";
+    private static final String EXAMPLE_ORIGIN_ZONE = "11112222-3333-4444-5555-666677778888";
+    private static final String EXAMPLE_DEST_ZONE = "22223333-4444-4555-8666-777788889999";
 
     @Autowired
     EventConsumer consumer;
@@ -42,6 +45,9 @@ class EventFlowIntegrationTest {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    MeterRegistry meterRegistry;
 
     private final UUID resource = UUID.randomUUID();
 
@@ -107,6 +113,34 @@ class EventFlowIntegrationTest {
         consumer.consume(event("VehicleBatteryLow"));
 
         assertThat(current().state()).isEqualTo(ResourceState.AVAILABLE);
+    }
+
+    @Test
+    void updatesAvailableResourcesMetricPerZone() {
+        UUID originZone = UUID.randomUUID();
+        UUID destinationZone = UUID.randomUUID();
+
+        consumer.consume(event("VehiclePurchased")
+                .replace(EXAMPLE_ORIGIN_ZONE, originZone.toString()));
+        assertThat(availableInZone(originZone)).isEqualTo(1.0);
+
+        consumer.consume(event("VehicleReserved"));
+        assertThat(availableInZone(originZone)).isZero();
+
+        consumer.consume(event("RideStarted"));
+        consumer.consume(event("RideFinished")
+                .replace(EXAMPLE_ORIGIN_ZONE, originZone.toString())
+                .replace(EXAMPLE_DEST_ZONE, destinationZone.toString()));
+        assertThat(availableInZone(originZone)).isZero();
+        assertThat(availableInZone(destinationZone)).isEqualTo(1.0);
+    }
+
+    private double availableInZone(UUID zoneId) {
+        return meterRegistry.get("resources_available")
+                .tag("service", "disponibilidad")
+                .tag("zone", zoneId.toString())
+                .gauge()
+                .value();
     }
 
     private long processed(UUID eventId) {

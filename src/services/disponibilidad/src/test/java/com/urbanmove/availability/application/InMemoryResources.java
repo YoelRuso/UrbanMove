@@ -7,6 +7,7 @@ import com.urbanmove.availability.application.port.out.ProcessedEvents;
 import com.urbanmove.availability.application.port.out.ResourceRepository;
 import com.urbanmove.availability.domain.Resource;
 import com.urbanmove.availability.domain.ResourceId;
+import com.urbanmove.availability.domain.ZoneId;
 
 import java.time.Instant;
 import java.util.Comparator;
@@ -58,6 +59,15 @@ class InMemoryResources implements ResourceRepository, ProcessedEvents {
                 .toList();
         List<Resource> items = matching.stream().skip((long) page.page() * page.size()).limit(page.size()).toList();
         return new PageResult<>(items, page.page(), page.size(), matching.size());
+    }
+
+    @Override
+    public Map<ZoneId, Long> countAvailableByZone() {
+        Map<ZoneId, Long> counts = new LinkedHashMap<>();
+        for (Resource resource : stored.values()) {
+            counts.merge(resource.zone(), resource.isReservable() ? 1L : 0L, Long::sum);
+        }
+        return counts;
     }
 
     @Override

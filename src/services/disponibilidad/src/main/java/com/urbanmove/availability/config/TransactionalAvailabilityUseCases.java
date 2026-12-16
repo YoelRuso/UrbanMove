@@ -21,12 +21,14 @@ class TransactionalAvailabilityUseCases implements AvailabilityQueries, Resource
     private final AvailabilityService delegate;
     private final TransactionTemplate tx;
     private final TransactionTemplate readOnlyTx;
+    private final AvailabilityMetrics metrics;
 
     TransactionalAvailabilityUseCases(AvailabilityService delegate, TransactionTemplate tx,
-                                      TransactionTemplate readOnlyTx) {
+                                      TransactionTemplate readOnlyTx, AvailabilityMetrics metrics) {
         this.delegate = delegate;
         this.tx = tx;
         this.readOnlyTx = readOnlyTx;
+        this.metrics = metrics;
     }
 
     @Override
@@ -41,6 +43,10 @@ class TransactionalAvailabilityUseCases implements AvailabilityQueries, Resource
 
     @Override
     public boolean handle(ResourceEvent event) {
-        return Boolean.TRUE.equals(tx.execute(status -> delegate.handle(event)));
+        boolean applied = Boolean.TRUE.equals(tx.execute(status -> delegate.handle(event)));
+        if (applied) {
+            metrics.refresh();
+        }
+        return applied;
     }
 }
