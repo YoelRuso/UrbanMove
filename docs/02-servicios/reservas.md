@@ -50,6 +50,9 @@ expiración procesa como máximo 100 reservas por llamada.
   pasa de 200 caracteres). Se guarda por usuario: la misma clave devuelve la reserva original sin
   publicar otro evento, y usarla para otro recurso da 409 `IDEMPOTENCY_KEY_CONFLICT`. Si dos
   peticiones con la misma clave llegan a la vez, la segunda recibe ese 409 y su transacción se deshace.
+- **Métricas:** expone `/actuator/metrics` con el contador Micrometer `reservations_created_total`
+  (`service=reservas`), incrementado tras confirmar la transacción para no contar repeticiones
+  idempotentes ni rollbacks.
 - **Autenticación.** Falta: no valida el JWT. Con `urbanmove.auth.dev-headers=true` se fía de las
   cabeceras `X-User-Id` y `X-Roles`. Por defecto está a `false` y todo responde 401. Se sustituye por
   la validación del token cambiando solo `RequesterResolver`.
