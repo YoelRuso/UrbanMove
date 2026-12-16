@@ -101,12 +101,15 @@ Timeouts de 1 s de conexión y 2 s de lectura, 2 reintentos (es un GET) y circui
 Disponibilidad no responde, falla cerrado: 503 `AVAILABILITY_UNREACHABLE` y no se reserva
 ([estandares-transversales.md](../06-estandares/estandares-transversales.md)).
 
-Estado de la implementación: `AvailabilityClient` (`urbanmove.availability.base-url`, variable
-`AVAILABILITY_BASE_URL`). 404 o `reservable: false` dan 409; timeout, error de red o 5xx dan 503 y no
-se reserva. Reenvía `X-Correlation-Id` y la identidad de la petición (`Authorization` y, en el perfil
-local, `X-User-Id` y `X-Roles`): sin ella Disponibilidad responde 401. Faltan los reintentos y el
-circuit breaker. Reservas ya no
-llama a Disponibilidad para liberar el recurso: Disponibilidad se entera por los eventos.
+Estado de la implementación: `AvailabilityClient` (`urbanmove.availability.*`, URL en
+`AVAILABILITY_BASE_URL`). 404 (sin reintentar) o `reservable: false` dan 409; timeout, error de red
+o 5xx ejecutan hasta 2 reintentos con espera creciente (100 ms y 200 ms) y, si fallan o responden otro
+error, dan 503 y no se reserva. `AvailabilityCircuitBreaker` abre al fallar el 50 % de 10 llamadas y
+espera 10 s antes de probar una única petición en semiabierto; mientras está abierto, falla cerrado
+con 503 sin llamar a Disponibilidad. Reenvía `X-Correlation-Id` y la identidad de la petición
+(`Authorization` y, en el perfil local, `X-User-Id` y `X-Roles`): sin ella Disponibilidad responde
+401. Reservas ya no llama a Disponibilidad para liberar el recurso: Disponibilidad se entera por los
+eventos.
 
 ## 8. Almacenamiento
 
