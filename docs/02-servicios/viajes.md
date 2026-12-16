@@ -113,8 +113,11 @@ Esquema en `src/services/viajes/src/main/resources/db/migration/` (Flyway), con 
 - Probado a mano el 5 de diciembre de 2026 con Reservas real, las dobles de Disponibilidad y Zonas, y
   LocalStack: los 23 casos respondieron lo esperado y `RideStarted` y `RideFinished` llegaron a SQS por
   SNS cumpliendo su JSON Schema ([probar-viajes-en-local.md](../07-devops/probar-viajes-en-local.md)).
-- Falta: validar el JWT (hoy solo el perfil local de cabeceras), las
-  métricas `rides_started_total` y `rides_finished_total`, y borrar las filas publicadas del outbox.
+- Expone `/actuator/metrics` con los contadores Micrometer `rides_started_total` y
+  `rides_finished_total` (`service=viajes`), incrementados tras confirmar la transacción para no
+  contar repeticiones idempotentes ni rollbacks.
+- Falta: validar el JWT (hoy solo el perfil local de cabeceras) y borrar las filas publicadas del
+  outbox.
 
 ## 10. Relacionado
 

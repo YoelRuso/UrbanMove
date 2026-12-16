@@ -10,6 +10,7 @@ import com.urbanmove.rides.application.port.out.ZoneInfo;
 import com.urbanmove.rides.contract.Contracts;
 import com.urbanmove.rides.domain.ResourceId;
 import com.urbanmove.rides.domain.ZoneId;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +51,9 @@ class RideFlowIntegrationTest {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    MeterRegistry meterRegistry;
 
     @MockitoBean
     ReservationGateway reservations;
@@ -96,6 +100,9 @@ class RideFlowIntegrationTest {
 
     @Test
     void startFinishAndPublishBothEvents() throws Exception {
+        double startedBefore = meterRegistry.get("rides_started_total").tag("service", "viajes").counter().count();
+        double finishedBefore = meterRegistry.get("rides_finished_total").tag("service", "viajes").counter().count();
+
         MvcTestResult started = start("key-1");
         assertThat(started).hasStatus(201);
         String rideId = json.readTree(started.getResponse().getContentAsString()).get("id").asString();
@@ -110,6 +117,11 @@ class RideFlowIntegrationTest {
         assertThat(finished).bodyJson().extractingPath("$.status").isEqualTo("FINISHED");
         Contracts.assertMatchesApiSchema("Ride", finished.getResponse().getContentAsString());
 
+        assertThat(meterRegistry.get("rides_started_total").tag("service", "viajes").counter().count())
+                .isEqualTo(startedBefore + 1.0);
+        assertThat(meterRegistry.get("rides_finished_total").tag("service", "viajes").counter().count())
+                .isEqualTo(finishedBefore + 1.0);
+
         List<String> events = outbox();
         assertThat(events).hasSize(2);
         Contracts.assertValidEvent("RideStarted", events.get(0));
@@ -123,6 +135,7 @@ class RideFlowIntegrationTest {
     void ifZonesIsDownTheRideStaysInProgressAndNothingIsPublished() throws Exception {
         MvcTestResult started = start("key-2");
         String rideId = json.readTree(started.getResponse().getContentAsString()).get("id").asString();
+        double finishedBefore = meterRegistry.get("rides_finished_total").tag("service", "viajes").counter().count();
         when(zones.find(any())).thenThrow(new DependencyUnreachableException(Dependency.ZONES, "down"));
 
         MvcTestResult result = finish(rideId);
@@ -131,6 +144,8 @@ class RideFlowIntegrationTest {
         assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("ZONES_UNREACHABLE");
         assertThat(jdbc.sql("SELECT status FROM ride").query(String.class).single()).isEqualTo("IN_PROGRESS");
         assertThat(outbox()).hasSize(1);
+        assertThat(meterRegistry.get("rides_finished_total").tag("service", "viajes").counter().count())
+                .isEqualTo(finishedBefore);
     }
 
     @Test

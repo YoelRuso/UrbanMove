@@ -10,6 +10,7 @@ import com.urbanmove.rides.application.port.out.RideRepository;
 import com.urbanmove.rides.application.port.out.ZoneGateway;
 import com.urbanmove.rides.domain.Money;
 import com.urbanmove.rides.domain.Tariff;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -43,9 +44,10 @@ class RideConfig {
     @Bean
     RideUseCases rideUseCases(RideRepository rides, IdempotencyKeys idempotencyKeys, EventPublisher events,
                               ReservationGateway reservations, AvailabilityGateway availability, ZoneGateway zones,
-                              Tariff tariff, Clock clock, PlatformTransactionManager txManager) {
-        RideService service = new RideService(rides, idempotencyKeys, events, reservations, availability, zones,
-                tariff, clock);
+                              MeterRegistry meterRegistry, Tariff tariff, Clock clock,
+                              PlatformTransactionManager txManager) {
+        RideService service = new RideService(rides, idempotencyKeys, new MeteredEventPublisher(events, meterRegistry),
+                reservations, availability, zones, tariff, clock);
         TransactionTemplate readOnly = new TransactionTemplate(txManager);
         readOnly.setReadOnly(true);
         return new TransactionalRideUseCases(service, new TransactionTemplate(txManager), readOnly);
