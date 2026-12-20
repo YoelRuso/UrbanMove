@@ -15,7 +15,9 @@ import org.springframework.stereotype.Component;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -95,6 +97,23 @@ class ResourceJdbcAdapter implements ResourceRepository {
                 .query(Long.class)
                 .single();
         return new PageResult<>(items, page.page(), page.size(), total);
+    }
+
+    @Override
+    public Map<ZoneId, Long> countAvailableByZone() {
+        Map<ZoneId, Long> counts = new LinkedHashMap<>();
+        jdbc.sql("""
+                        SELECT zone_id, COUNT(*) FILTER (WHERE state = :state) AS available_count
+                          FROM resource
+                         GROUP BY zone_id
+                        """)
+                .param("state", ResourceState.AVAILABLE.name())
+                .query((rs, row) -> Map.entry(
+                        new ZoneId(rs.getObject("zone_id", UUID.class)),
+                        rs.getLong("available_count")))
+                .list()
+                .forEach(entry -> counts.put(entry.getKey(), entry.getValue()));
+        return counts;
     }
 
     private static Resource toDomain(ResultSet rs) throws SQLException {

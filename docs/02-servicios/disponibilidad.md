@@ -41,6 +41,9 @@ un recurso `USER` o `SYSTEM`; si no, 403 `FORBIDDEN`. Un recurso que no existe d
 
 - Paginación, correlación (`X-Correlation-Id`), logs en JSON y errores `problem+json` con `code` y
   `correlationId`, igual que en [Reservas](reservas.md#4-api).
+- **Métricas:** expone `/actuator/metrics` con el `MultiGauge` Micrometer `resources_available`
+  (`service=disponibilidad`, `zone=<zoneId>`), actualizado al arrancar y tras confirmar cada evento que
+  cambia el estado.
 - **Autenticación.** Falta: no valida el JWT. Usa el mismo perfil local de cabeceras que Reservas
   (`urbanmove.auth.dev-headers`, `X-User-Id` y `X-Roles`); por defecto todo responde 401.
 

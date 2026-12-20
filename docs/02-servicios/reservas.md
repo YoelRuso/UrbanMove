@@ -50,6 +50,9 @@ expiración procesa como máximo 100 reservas por llamada.
   pasa de 200 caracteres). Se guarda por usuario: la misma clave devuelve la reserva original sin
   publicar otro evento, y usarla para otro recurso da 409 `IDEMPOTENCY_KEY_CONFLICT`. Si dos
   peticiones con la misma clave llegan a la vez, la segunda recibe ese 409 y su transacción se deshace.
+- **Métricas:** expone `/actuator/metrics` con el contador Micrometer `reservations_created_total`
+  (`service=reservas`), incrementado tras confirmar la transacción para no contar repeticiones
+  idempotentes ni rollbacks.
 - **Autenticación.** Falta: no valida el JWT. Con `urbanmove.auth.dev-headers=true` se fía de las
   cabeceras `X-User-Id` y `X-Roles`. Por defecto está a `false` y todo responde 401. Se sustituye por
   la validación del token cambiando solo `RequesterResolver`.
@@ -101,12 +104,15 @@ Timeouts de 1 s de conexión y 2 s de lectura, 2 reintentos (es un GET) y circui
 Disponibilidad no responde, falla cerrado: 503 `AVAILABILITY_UNREACHABLE` y no se reserva
 ([estandares-transversales.md](../06-estandares/estandares-transversales.md)).
 
-Estado de la implementación: `AvailabilityClient` (`urbanmove.availability.base-url`, variable
-`AVAILABILITY_BASE_URL`). 404 o `reservable: false` dan 409; timeout, error de red o 5xx dan 503 y no
-se reserva. Reenvía `X-Correlation-Id` y la identidad de la petición (`Authorization` y, en el perfil
-local, `X-User-Id` y `X-Roles`): sin ella Disponibilidad responde 401. Faltan los reintentos y el
-circuit breaker. Reservas ya no
-llama a Disponibilidad para liberar el recurso: Disponibilidad se entera por los eventos.
+Estado de la implementación: `AvailabilityClient` (`urbanmove.availability.*`, URL en
+`AVAILABILITY_BASE_URL`). 404 (sin reintentar) o `reservable: false` dan 409; timeout, error de red
+o 5xx ejecutan hasta 2 reintentos con espera creciente (100 ms y 200 ms) y, si fallan o responden otro
+error, dan 503 y no se reserva. `AvailabilityCircuitBreaker` abre al fallar el 50 % de 10 llamadas y
+espera 10 s antes de probar una única petición en semiabierto; mientras está abierto, falla cerrado
+con 503 sin llamar a Disponibilidad. Reenvía `X-Correlation-Id` y la identidad de la petición
+(`Authorization` y, en el perfil local, `X-User-Id` y `X-Roles`): sin ella Disponibilidad responde
+401. Reservas ya no llama a Disponibilidad para liberar el recurso: Disponibilidad se entera por los
+eventos.
 
 ## 8. Almacenamiento
 

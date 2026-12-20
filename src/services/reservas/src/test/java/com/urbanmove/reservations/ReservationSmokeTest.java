@@ -11,6 +11,7 @@ import com.urbanmove.reservations.domain.ResourceId;
 import com.urbanmove.reservations.domain.UserId;
 import com.urbanmove.reservations.domain.ZoneRef;
 import com.urbanmove.reservations.contract.Contracts;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -41,12 +42,20 @@ class ReservationSmokeTest {
     @Autowired
     JdbcTemplate jdbc;
 
+    @Autowired
+    MeterRegistry meterRegistry;
+
     @Test
     void createAndCancelWriteReservationAndOutboxEvents() {
+        double before = meterRegistry.get("reservations_created_total").tag("service", "reservas").counter().count();
         Requester user = new Requester(new UserId(UUID.randomUUID()), Set.of(Role.USER));
-        Reservation reservation = useCases.create(
-                new CreateReservationCommand(user, new ResourceId(UUID.randomUUID()), "smoke-1"));
+        ResourceId resource = new ResourceId(UUID.randomUUID());
+        Reservation reservation = useCases.create(new CreateReservationCommand(user, resource, "smoke-1"));
+        useCases.create(new CreateReservationCommand(user, resource, "smoke-1"));
         useCases.cancel(reservation.id(), user);
+
+        assertThat(meterRegistry.get("reservations_created_total").tag("service", "reservas").counter().count())
+                .isEqualTo(before + 1.0);
 
         String status = jdbc.queryForObject("SELECT status FROM reservation WHERE id = ?", String.class,
                 reservation.id().value());

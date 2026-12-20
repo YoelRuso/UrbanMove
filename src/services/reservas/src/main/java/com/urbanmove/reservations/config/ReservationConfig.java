@@ -9,6 +9,7 @@ import com.urbanmove.reservations.application.port.out.EventPublisher;
 import com.urbanmove.reservations.application.port.out.IdempotencyKeys;
 import com.urbanmove.reservations.application.port.out.ReservationRepository;
 import com.urbanmove.reservations.application.port.out.ResourceGateway;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -42,11 +43,12 @@ class ReservationConfig {
 
     @Bean
     ReservationUseCases reservationUseCases(ReservationRepository reservations, ResourceGateway resources,
-                                            EventPublisher events, IdempotencyKeys idempotencyKeys, Clock clock,
+                                            EventPublisher events, IdempotencyKeys idempotencyKeys,
+                                            MeterRegistry meterRegistry, Clock clock,
                                             PlatformTransactionManager txManager,
                                             @Value("${urbanmove.reservations.validity}") Duration validity) {
-        ReservationService service = new ReservationService(reservations, resources, events, idempotencyKeys, clock,
-                validity);
+        ReservationService service = new ReservationService(reservations, resources,
+                new MeteredEventPublisher(events, meterRegistry), idempotencyKeys, clock, validity);
         TransactionTemplate readOnly = new TransactionTemplate(txManager);
         readOnly.setReadOnly(true);
         return new TransactionalReservationUseCases(service, new TransactionTemplate(txManager), readOnly);
