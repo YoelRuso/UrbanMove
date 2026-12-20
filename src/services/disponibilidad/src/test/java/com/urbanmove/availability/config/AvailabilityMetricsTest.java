@@ -46,6 +46,12 @@ class AvailabilityMetricsTest {
                 .tag("zone", center.value().toString()).gauge().value()).isZero();
         assertThat(registry.get("resources_available").tag("service", "disponibilidad")
                 .tag("zone", north.value().toString()).gauge().value()).isEqualTo(2.0);
+
+        repository.counts.remove(center);
+        metrics.refresh();
+
+        assertThat(registry.get("resources_available").tag("service", "disponibilidad")
+                .tag("zone", center.value().toString()).gauge().value()).isZero();
     }
 
     private static final class StubResourceRepository implements ResourceRepository {
