@@ -1,0 +1,46 @@
+name: urbanmove
+
+# Spike provisional (rama spike/reservas-localstack): LocalStack para SNS/SQS y un PostgreSQL normal para
+# Reservas. Si se acepta el ADR 0003, la base de datos pasaría al RDS de LocalStack creado por Terraform.
+services:
+  localstack:
+    image: localstack/localstack:2026.10.3   # versión fijada; se actualiza por PR
+    container_name: localstack
+    ports:
+      - "4566:4566"
+    environment:
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:?Falta LOCALSTACK_AUTH_TOKEN en .env}
+      LOCALSTACK_HOST: localstack:4566
+      PERSISTENCE: 1
+      LAMBDA_DOCKER_NETWORK: urbanmove
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - localstack-data:/var/lib/localstack
+    networks:
+      - urbanmove
+
+  reservas-db:
+    image: postgres:18
+    container_name: reservas-db
+    ports:
+      - "5433:5432"                    # 5433 para no chocar con un PostgreSQL instalado en el equipo
+    environment:
+      POSTGRES_DB: reservas
+      POSTGRES_USER: reservas
+      POSTGRES_PASSWORD: reservas      # solo local; no es un secreto
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reservas -d reservas"]
+      interval: 5s
+      retries: 10
+    volumes:
+      - reservas-db-data:/var/lib/postgresql
+    networks:
+      - urbanmove
+
+volumes:
+  localstack-data:
+  reservas-db-data:
+
+networks:
+  urbanmove:
+    name: urbanmove

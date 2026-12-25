@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/RideFinished.v1.json",
+  "title": "RideFinished v1",
+  "description": "Finalización del viaje. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "RideFinished"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "rideId",
+        "userId",
+        "resourceId",
+        "originZoneId",
+        "destinationZoneId",
+        "durationSeconds",
+        "preliminaryCost"
+      ],
+      "properties": {
+        "rideId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Viaje."
+        },
+        "userId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Usuario que viajó."
+        },
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Recurso usado."
+        },
+        "originZoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona de inicio."
+        },
+        "destinationZoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona donde se deja el recurso."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "preliminaryCost": {
+          "type": "object",
+          "required": [
+            "amount",
+            "currency"
+          ],
+          "properties": {
+            "amount": {
+              "type": "number",
+              "minimum": 0
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Código ISO 4217, por ejemplo EUR."
+            }
+          },
+          "description": "Coste preliminar, con la misma forma que en la API de Viajes."
+        }
+      }
+    }
+  }
+}

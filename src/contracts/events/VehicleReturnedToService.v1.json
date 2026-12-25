@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/VehicleReturnedToService.v1.json",
+  "title": "VehicleReturnedToService v1",
+  "description": "Recurso vuelve a estar disponible. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "VehicleReturnedToService"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "resourceId",
+        "maintenanceOrderId",
+        "zoneId"
+      ],
+      "properties": {
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Recurso."
+        },
+        "maintenanceOrderId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Orden de mantenimiento."
+        },
+        "zoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona donde vuelve a servicio."
+        }
+      }
+    }
+  }
+}

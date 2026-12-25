@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/VehiclePurchased.v1.json",
+  "title": "VehiclePurchased v1",
+  "description": "Incorporación de una bicicleta o patinete nuevo. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "VehiclePurchased"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "resourceId",
+        "resourceType",
+        "model",
+        "purchasedAt",
+        "initialZoneId"
+      ],
+      "properties": {
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Recurso nuevo."
+        },
+        "resourceType": {
+          "type": "string",
+          "enum": [
+            "BIKE",
+            "SCOOTER"
+          ]
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "purchasedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de compra. ISO-8601 en UTC."
+        },
+        "initialZoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona donde se pone en servicio."
+        }
+      }
+    }
+  }
+}

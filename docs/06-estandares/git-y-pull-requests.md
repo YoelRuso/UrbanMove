@@ -111,6 +111,10 @@ Al cerrar cada sprint:
 Un **hotfix** sigue el mismo camino, pero sale de `main` (`hotfix/0.1.1`), se fusiona en `main`
 con su etiqueta y después se devuelve a `develop`.
 
+## Commits
+
+Tamaño, mensaje y uso por agentes de IA: ver [commits.md](commits.md).
+
 ## Pull requests
 
 - **Aprobaciones:** al menos una, de alguien distinto del autor.
@@ -134,5 +138,6 @@ actualiza su ficha en este vault en el mismo PR. Ver [README](../README.md).
 
 ## Relacionado
 
+- [commits.md](commits.md)
 - [pipeline.md](../07-devops/pipeline.md)
 - [acuerdos.md](../10-equipo/acuerdos.md)

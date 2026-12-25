@@ -25,25 +25,30 @@ mantenimiento y administración.
 
 Credenciales, sesiones, tokens y roles (usuario final, mantenimiento, administración).
 
+Usuarios con contraseña guardada con hash y sus roles: `USER`, `MAINTENANCE`, `ADMIN` y `SYSTEM`
+(llamadas internas). Además, la clave de firma de los tokens.
+
 > PENDIENTE: definir el modelo de datos.
 
 ## 4. API
 
-> PENDIENTE: definir endpoints de registro, inicio de sesión, validación de token y gestión de roles (métodos, payloads y códigos).
+Registro, inicio de sesión, clave pública (`/.well-known/jwks.json`) y asignación de roles. Endpoints
+en [apis-de-servicios.md](apis-de-servicios.md#identidad). No hay endpoint de validación: cada
+servicio valida el token por su cuenta.
 
 ## 5. Eventos que publica
 
-`UserRegistered` ("Alta de usuario y creación de perfil") está relacionado con este servicio.
-
-> PENDIENTE: decidir si `UserRegistered` lo publica Identidad o Perfiles de usuario.
+`UserRegistered`, que consume [Perfiles de usuario](perfiles-de-usuario.md) para crear el perfil.
+Payload en [contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md).
 
 ## 6. Eventos que consume
 
-> PENDIENTE: definir si consume algún evento.
+Ninguno.
 
 ## 7. Dependencias de otros servicios
 
-> PENDIENTE: definir cómo validan los demás servicios los tokens y si Identidad llama a Perfiles al registrar.
+Ninguna. Los demás servicios validan el JWT con la clave pública, sin llamar a Identidad en cada
+petición. Al registrar no llama a Perfiles: le llega `UserRegistered` por el bus.
 
 ## 8. Almacenamiento
 
@@ -54,7 +59,10 @@ PostgreSQL, con una base de datos propia ([acuerdos.md](../10-equipo/acuerdos.md
 - Los "roles separados para usuarios y mantenimiento" figuran también como ampliación valorable
   (§15), aunque la responsabilidad de §4.1 ya pide separar los tres tipos de usuario.
 
-> PENDIENTE: decidir el mecanismo de autenticación (propio, Cognito u otro) y el formato del token.
+- Autenticación propia con JWT firmado con RS256. El token lleva `sub` (el `userId`), `roles`, `iss`
+  y `exp` (15 minutos) y viaja en `Authorization: Bearer`. Acordado el 4 de diciembre de 2026
+  ([ADR 0004](../08-adr/0004-autenticacion-con-jwt-propio.md),
+  [estandares-transversales.md](../06-estandares/estandares-transversales.md)).
 
 ## 10. Relacionado
 

@@ -34,13 +34,15 @@ Histórico consultable de reservas, viajes, incidencias, mantenimiento y operaci
 
 ## 5. Eventos que publica
 
-> PENDIENTE: decidir si publica algún evento.
+Ninguno ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
 
 ## 6. Eventos que consume
 
 Los eventos de dominio alimentan el historial (§6).
 
-> PENDIENTE: decidir qué eventos del catálogo consume.
+`VehicleReserved`, `ReservationCancelled`, `ReservationExpired`, `RideStarted`, `RideFinished`,
+`VehicleWithdrawnForMaintenance`, `VehicleReturnedToService`, `RelocationOrderCreated` y
+`RelocationOrderCompleted` ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
 
 ## 7. Dependencias de otros servicios
 

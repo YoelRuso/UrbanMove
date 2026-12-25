@@ -30,32 +30,33 @@ evento en el enunciado.
 
 | Desde | Hacia | Evento | Servicio que valida |
 |---|---|---|---|
-| (nuevo) | PENDIENTE | `VehiclePurchased` | PENDIENTE |
-| `AVAILABLE` | `RESERVED` | `VehicleReserved` | PENDIENTE |
-| `RESERVED` | `AVAILABLE` | `ReservationCancelled` | PENDIENTE |
-| `RESERVED` | `AVAILABLE` | `ReservationExpired` | PENDIENTE |
-| `RESERVED` | `IN_USE` | `RideStarted` | PENDIENTE |
-| `AVAILABLE` | `IN_USE` | `RideStarted` (inicio sin reserva, §3.1) | PENDIENTE |
-| `IN_USE` | PENDIENTE | `RideFinished` ("liberación o cambio de estado del recurso") | PENDIENTE |
-| PENDIENTE | `LOW_BATTERY` | `VehicleBatteryLow` | PENDIENTE |
-| PENDIENTE | `WITHDRAWN` | `VehicleWithdrawnForMaintenance` | PENDIENTE |
-| PENDIENTE | `AVAILABLE` | `VehicleReturnedToService` | PENDIENTE |
-| `WITHDRAWN` | `CHARGING` | PENDIENTE | PENDIENTE |
-| `WITHDRAWN` | `REPAIRING` | PENDIENTE | PENDIENTE |
-| PENDIENTE | `READY_FOR_SERVICE` | PENDIENTE | PENDIENTE |
-| PENDIENTE | `RETIRED` | PENDIENTE | PENDIENTE |
+| (nuevo) | `AVAILABLE` | `VehiclePurchased` | Disponibilidad |
+| `AVAILABLE` | `RESERVED` | `VehicleReserved` | Disponibilidad |
+| `RESERVED` | `AVAILABLE` | `ReservationCancelled` | Disponibilidad |
+| `RESERVED` | `AVAILABLE` | `ReservationExpired` | Disponibilidad |
+| `RESERVED` | `IN_USE` | `RideStarted` | Disponibilidad |
+| `AVAILABLE` | `IN_USE` | `RideStarted` (inicio sin reserva, §3.1) | Disponibilidad |
+| `IN_USE` | `AVAILABLE` (primer corte) | `RideFinished` ("liberación o cambio de estado del recurso") | Disponibilidad |
+| PENDIENTE | `LOW_BATTERY` | `VehicleBatteryLow` | Disponibilidad |
+| PENDIENTE | `WITHDRAWN` | `VehicleWithdrawnForMaintenance` | Disponibilidad |
+| PENDIENTE | `AVAILABLE` | `VehicleReturnedToService` | Disponibilidad |
+| `WITHDRAWN` | `CHARGING` | PENDIENTE | Disponibilidad |
+| `WITHDRAWN` | `REPAIRING` | PENDIENTE | Disponibilidad |
+| PENDIENTE | `READY_FOR_SERVICE` | PENDIENTE | Disponibilidad |
+| PENDIENTE | `RETIRED` | PENDIENTE | Disponibilidad |
 
-> PENDIENTE: decidir el estado inicial de un recurso tras `VehiclePurchased`.
-
-> PENDIENTE: decidir a qué estado pasa un recurso tras `RideFinished` (p. ej. según la batería o la zona de destino).
+> PENDIENTE: decidir si, más allá del primer corte, un recurso pasa a otro estado tras `RideFinished` (p. ej. según la batería o la zona de destino).
 
 > PENDIENTE: decidir los estados de origen de `LOW_BATTERY`, `WITHDRAWN` y de la vuelta a `AVAILABLE` (¿pasa siempre por `READY_FOR_SERVICE`?).
 
 > PENDIENTE: decidir qué eventos (nuevos o existentes) provocan `CHARGING`, `REPAIRING`, `READY_FOR_SERVICE` y `RETIRED`. Si se crean eventos nuevos, añadirlos a [03-eventos](../03-eventos/README.md).
 
-> PENDIENTE: decidir qué servicio valida cada transición y quién es dueño del estado (ver [propiedad-de-datos.md](propiedad-de-datos.md)).
+Acordado el 4 de diciembre de 2026 ([estado-y-reservas.md](estado-y-reservas.md)):
 
-> PENDIENTE: decidir el mecanismo que impide reservar dos veces un recurso (pregunta de defensa, §18).
+- **Dueño del estado operativo:** Disponibilidad, que lo mantiene a partir de los eventos y valida
+  las transiciones ([ADR 0005](../08-adr/0005-disponibilidad-duena-del-estado-operativo.md)).
+- **Doble reserva:** la impide una restricción única parcial sobre el recurso en la base de
+  Reservas, aplicada solo a las reservas activas (`CREATED` y `CONFIRMED`).
 
 > PENDIENTE: diagrama de estados (hueco).
 
@@ -67,7 +68,10 @@ El enunciado nombra estados de otras entidades sin formalizarlos:
 - Orden de recolocación: asignada, en curso, completada (§3.2).
 - Órdenes de mantenimiento y recolocación en el dashboard: abiertas, en curso, completadas (§3.3).
 
-> PENDIENTE: formalizar los estados de reserva, orden de mantenimiento y orden de recolocación en sus fichas.
+Los estados de la reserva están acordados: `CREATED`, `CONFIRMED`, `CANCELLED`, `EXPIRED` y `USED`
+([estado-y-reservas.md](estado-y-reservas.md)).
+
+> PENDIENTE: formalizar los estados de orden de mantenimiento y orden de recolocación en sus fichas.
 
 ## Relacionado
 

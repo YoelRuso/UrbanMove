@@ -1,0 +1,274 @@
+openapi: 3.1.0
+info:
+  title: UrbanMove · Reservas
+  version: 1.0.0
+  description: >-
+    Crear, consultar, confirmar y cancelar reservas, y expirar las vencidas.
+    Contrato acordado por el grupo el 4 de diciembre de 2026: ver
+    docs/02-servicios/apis-de-servicios.md y docs/01-arquitectura/estado-y-reservas.md.
+    El userId sale siempre del token, nunca del cuerpo.
+security:
+  - bearerAuth: []
+tags:
+  - name: reservations
+  - name: internal
+paths:
+  /api/v1/reservations:
+    post:
+      tags: [reservations]
+      operationId: createReservation
+      summary: Crear una reserva
+      description: >-
+        Rol USER. Reservas pregunta a Disponibilidad, inserta la reserva y guarda
+        VehicleReserved en el outbox, todo en una transacción. La misma Idempotency-Key
+        devuelve la respuesta original.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReservationRequest'
+      responses:
+        '201':
+          description: Reserva creada en estado CREATED.
+          headers:
+            Location:
+              schema: {type: string}
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409':
+          description: 'RESOURCE_UNAVAILABLE: el recurso no es reservable o ya está reservado.'
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '503':
+          description: 'AVAILABILITY_UNREACHABLE: Disponibilidad no responde. No se reserva.'
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+    get:
+      tags: [reservations]
+      operationId: listReservations
+      summary: Listar reservas
+      description: USER ve solo las suyas; ADMIN ve todas.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: {$ref: '#/components/schemas/ReservationStatus'}
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Una página de reservas.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationPage'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /api/v1/reservations/{id}:
+    get:
+      tags: [reservations]
+      operationId: getReservation
+      summary: Consultar una reserva
+      description: USER dueño, ADMIN o SYSTEM. Viajes la consulta al iniciar un viaje con reserva.
+      parameters:
+        - $ref: '#/components/parameters/ReservationId'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: La reserva.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Reservation'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/reservations/{id}/confirm:
+    post:
+      tags: [reservations]
+      operationId: confirmReservation
+      summary: Confirmar una reserva
+      description: USER dueño. No emite evento.
+      parameters:
+        - $ref: '#/components/parameters/ReservationId'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Reserva en estado CONFIRMED.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Reservation'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/InvalidState'}
+  /api/v1/reservations/{id}/cancel:
+    post:
+      tags: [reservations]
+      operationId: cancelReservation
+      summary: Cancelar una reserva
+      description: USER dueño. Publica ReservationCancelled.
+      parameters:
+        - $ref: '#/components/parameters/ReservationId'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Reserva en estado CANCELLED.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Reservation'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/InvalidState'}
+  /internal/v1/reservations/expire:
+    post:
+      tags: [internal]
+      operationId: expireReservations
+      summary: Expirar las reservas vencidas
+      description: >-
+        Rol SYSTEM. La llama cada minuto la Lambda de expiración. Solo expiran las reservas
+        en CREATED, con una actualización condicional. Publica ReservationExpired por cada una.
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Número de reservas expiradas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [expired]
+                properties:
+                  expired: {type: integer, minimum: 0}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT de Identidad (RS256) con sub, roles, iss y exp. Ver ADR 0004.
+  parameters:
+    ReservationId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Clave única por intento de creación. La misma clave devuelve la respuesta original.
+      schema: {type: string, minLength: 1}
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Si falta, la genera el primer servicio que recibe la petición.
+      schema: {type: string, format: uuid}
+    Page:
+      name: page
+      in: query
+      required: false
+      schema: {type: integer, minimum: 0, default: 0}
+    Size:
+      name: size
+      in: query
+      required: false
+      schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+  headers:
+    XCorrelationId:
+      description: Identificador de correlación de la petición.
+      schema: {type: string, format: uuid}
+  schemas:
+    ReservationStatus:
+      type: string
+      enum: [CREATED, CONFIRMED, CANCELLED, EXPIRED, USED]
+    CreateReservationRequest:
+      type: object
+      required: [resourceId]
+      properties:
+        resourceId: {type: string, format: uuid}
+    Reservation:
+      type: object
+      required: [id, userId, resourceId, zoneId, status, createdAt, expiresAt]
+      properties:
+        id: {type: string, format: uuid}
+        userId: {type: string, format: uuid}
+        resourceId: {type: string, format: uuid}
+        zoneId: {type: string, format: uuid}
+        status: {$ref: '#/components/schemas/ReservationStatus'}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        confirmedAt: {type: [string, 'null'], format: date-time}
+        cancelledAt: {type: [string, 'null'], format: date-time}
+    ReservationPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Reservation'}
+        page: {type: integer, minimum: 0}
+        size: {type: integer, minimum: 1}
+        total: {type: integer, minimum: 0}
+    Problem:
+      type: object
+      description: application/problem+json (RFC 9457) con los campos extra code y correlationId.
+      required: [status, code]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        code: {type: string, description: Código de error en MAYUSCULAS_CON_GUION_BAJO.}
+        correlationId: {type: string, format: uuid}
+  responses:
+    BadRequest:
+      description: Validación fallida.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unauthorized:
+      description: Sin token o token no válido.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Forbidden:
+      description: Sin permiso, por rol o porque la reserva es de otro usuario.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotFound:
+      description: La reserva no existe.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    InvalidState:
+      description: 'INVALID_STATE: la reserva no admite ese cambio (ya terminó o ya venció).'
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}

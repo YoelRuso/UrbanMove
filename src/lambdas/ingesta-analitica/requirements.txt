@@ -1,0 +1,1 @@
+# Sin dependencias que empaquetar: boto3 ya está en el runtime de Lambda.

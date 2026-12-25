@@ -50,16 +50,20 @@ Según el enunciado, salvo el punto 1.
 **Acordado** ([acuerdos.md](../10-equipo/acuerdos.md)): microservicios en Java con Spring Boot y Maven,
 Lambdas en Python, y PostgreSQL con una base de datos por servicio con estado.
 
-**Propuesto, sin aceptar:**
+**Acordado el 4 de diciembre de 2026** ([contratos-compartidos.md](../10-equipo/contratos-compartidos.md)):
 
 - Bus de eventos con SNS + SQS ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)).
 - Una sola instancia RDS compartida ([ADR 0003](../08-adr/0003-una-instancia-rds-con-una-base-de-datos-por-servicio.md)).
+- Sin API Gateway ni BFF en la versión 1: las apps llaman directamente a cada servicio, con CORS
+  ([estandares-transversales.md](../06-estandares/estandares-transversales.md)).
+- Autenticación con JWT propio de Identidad
+  ([ADR 0004](../08-adr/0004-autenticacion-con-jwt-propio.md)).
+
+- Comunicación mixta: las llamadas síncronas acordadas están en
+  [apis-de-servicios.md](../02-servicios/apis-de-servicios.md#llamadas-síncronas-entre-servicios) y
+  todo lo demás va por eventos ([catálogo](../03-eventos/README.md)).
 
 **Abierto:**
-
-> PENDIENTE: decidir si existe un API Gateway o un BFF delante de los microservicios.
-
-> PENDIENTE: decidir la comunicación entre servicios (síncrona, asíncrona o mixta) en cada interacción.
 
 > PENDIENTE: decidir qué sistemas externos simulados existen (p. ej. pagos o facturación simulada, telemetría) y sus límites.
 

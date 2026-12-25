@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/RideStarted.v1.json",
+  "title": "RideStarted v1",
+  "description": "Inicio de uso de un recurso, con o sin reserva. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "RideStarted"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "rideId",
+        "userId",
+        "resourceId",
+        "reservationId",
+        "originZoneId"
+      ],
+      "properties": {
+        "rideId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Viaje."
+        },
+        "userId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Usuario que viaja."
+        },
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Recurso en uso."
+        },
+        "reservationId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "Reserva usada. null si el viaje empezó sin reserva."
+        },
+        "originZoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona de inicio."
+        }
+      }
+    }
+  }
+}
