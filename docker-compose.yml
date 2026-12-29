@@ -2,6 +2,23 @@ name: urbanmove
 
 # Spike provisional (rama spike/reservas-localstack): LocalStack para SNS/SQS y un PostgreSQL normal para
 # Reservas. Si se acepta el ADR 0003, la base de datos pasaría al RDS de LocalStack creado por Terraform.
+
+# Común a los servicios del perfil "operaciones". Contraseñas y credenciales solo locales, que no son
+# secretos: por eso los puertos se abren solo en este equipo (127.0.0.1).
+x-operaciones: &operaciones
+  profiles: [operaciones]
+  networks: [urbanmove]
+  depends_on:
+    operaciones-db: {condition: service_healthy}
+    localstack: {condition: service_healthy}
+
+x-operaciones-env: &operaciones-env
+  SERVER_PORT: 8080
+  AWS_ACCESS_KEY_ID: test              # LocalStack no valida credenciales
+  AWS_SECRET_ACCESS_KEY: test
+  SPRING_CLOUD_AWS_ENDPOINT: http://localstack:4566
+  IDENTITY_JWKS_URI: http://identidad:8080/.well-known/jwks.json
+
 services:
   localstack:
     image: localstack/localstack:2026.10.3   # versión fijada; se actualiza por PR
@@ -37,9 +54,90 @@ services:
     networks:
       - urbanmove
 
+  # Servicios de operaciones, con docker compose --profile operaciones up -d --build. Antes hay que crear los
+  # tópicos y las colas con Terraform: docs/07-devops/probar-operaciones-en-local.md.
+  operaciones-db:
+    image: postgres:18
+    container_name: operaciones-db
+    profiles: [operaciones]
+    ports:
+      - "127.0.0.1:5440:5432"
+    environment:
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      # Por TCP: durante la inicialización PostgreSQL solo escucha en el socket, sin las bases creadas.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 5s
+      retries: 20
+    volumes:
+      - ./src/infra/local/operaciones-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - operaciones-db-data:/var/lib/postgresql
+    networks:
+      - urbanmove
+
+  identidad:
+    <<: *operaciones
+    build: src/services/identidad
+    ports: ["127.0.0.1:8086:8080"]
+    environment:
+      <<: *operaciones-env
+      DB_IDENTIDAD_URL: jdbc:postgresql://operaciones-db:5432/identidad
+      DB_IDENTIDAD_PASSWORD: identidad
+      IDENTIDAD_BOOTSTRAP_ADMIN_EMAIL: admin@urbanmove.local
+      IDENTIDAD_BOOTSTRAP_ADMIN_PASSWORD: solo-para-local
+
+  adquisiciones:
+    <<: *operaciones
+    build: src/services/adquisiciones
+    ports: ["127.0.0.1:8087:8080"]
+    environment:
+      <<: *operaciones-env
+      DB_URL: jdbc:postgresql://operaciones-db:5432/adquisiciones
+      DB_PASSWORD: adquisiciones
+
+  mantenimiento:
+    <<: *operaciones
+    build: src/services/mantenimiento
+    ports: ["127.0.0.1:8088:8080"]
+    environment:
+      <<: *operaciones-env
+      DB_URL: jdbc:postgresql://operaciones-db:5432/mantenimiento
+      DB_PASSWORD: mantenimiento
+
+  recolocacion:
+    <<: *operaciones
+    build: src/services/recolocacion
+    ports: ["127.0.0.1:8089:8080"]
+    environment:
+      <<: *operaciones-env
+      DB_URL: jdbc:postgresql://operaciones-db:5432/recolocacion
+      DB_PASSWORD: recolocacion
+
+  incidencias:
+    <<: *operaciones
+    build: src/services/incidencias
+    ports: ["127.0.0.1:8090:8080"]
+    environment:
+      <<: *operaciones-env
+      DB_URL: jdbc:postgresql://operaciones-db:5432/incidencias
+      DB_PASSWORD: incidencias
+
+  # Da de alta los recursos que se compran. Aún no valida el JWT: se consulta con las cabeceras de desarrollo.
+  inventario:
+    <<: *operaciones
+    build: src/services/inventario
+    ports: ["127.0.0.1:8085:8080"]
+    environment:
+      <<: *operaciones-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://operaciones-db:5432/inventario
+      SPRING_DATASOURCE_USERNAME: inventario
+      SPRING_DATASOURCE_PASSWORD: inventario
+      URBANMOVE_AUTH_DEV_HEADERS: "true"
+
 volumes:
   localstack-data:
   reservas-db-data:
+  operaciones-db-data:
 
 networks:
   urbanmove:
