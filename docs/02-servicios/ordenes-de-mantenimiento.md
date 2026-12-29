@@ -22,43 +22,81 @@ Gestiona la retirada, recarga, reparación, revisión, asignación y reincorpora
 
 ## 3. Datos de los que es dueño
 
-Orden de mantenimiento: recurso, tipo (retirada, recarga, reparación o revisión), asignación y
-estado (abierta, en curso o completada, según el dashboard de §3.3).
+Orden de mantenimiento: `resourceId`, trabajo previsto (`RECHARGE`, `REPAIR` o `INSPECTION`), motivo
+(`LOW_BATTERY`, `BREAKDOWN`, `EXCESSIVE_USE` o `MANUAL`), estado, responsable, zona de vuelta, fechas y sus
+tareas (tipo, quién, inicio, fin y notas).
 
-> PENDIENTE: definir el modelo de datos y los estados formales de la orden.
+| Estado | Significado | Siguientes |
+|---|---|---|
+| `OPEN` | Detectada la necesidad; el recurso sigue en la calle | `IN_PROGRESS`, `CANCELLED` |
+| `IN_PROGRESS` | Recurso retirado | `COMPLETED` |
+| `COMPLETED` | Recurso devuelto al servicio | Ninguno |
+| `CANCELLED` | No hacía falta | Ninguno |
+
+Un recurso tiene como mucho una orden activa (`OPEN` o `IN_PROGRESS`): lo impide un índice único parcial.
 
 ## 4. API
 
-> PENDIENTE: definir endpoints para retirar un recurso, registrar recarga, reparación o revisión, reincorporarlo y consultar órdenes.
+Todo exige rol `MAINTENANCE` o `ADMIN`. Rutas bajo `/api/v1/maintenance-orders`. Contrato:
+[mantenimiento.openapi.yaml](../../src/contracts/api/mantenimiento.openapi.yaml).
+
+| Método y ruta | Qué hace | Errores propios |
+|---|---|---|
+| `POST /` con `resourceId` y `type` | Abre una orden a mano. Exige `Idempotency-Key` | 409 `ACTIVE_ORDER_EXISTS` |
+| `GET /?status=&resourceId=&page=&size=` y `GET /{id}` | Consulta | 404 `MAINTENANCE_ORDER_NOT_FOUND` |
+| `POST /{id}/assign` con `assigneeId` opcional | Asigna; sin él, a quien lo pide | 409 `INVALID_STATE` |
+| `POST /{id}/withdraw` | Retira el recurso: `IN_PROGRESS` | 409 `INVALID_STATE` |
+| `POST /{id}/tasks` con `type` | Empieza una recarga, reparación o revisión | 409 `TASK_IN_PROGRESS` |
+| `POST /{id}/tasks/{taskId}/finish` con `notes` opcional | La termina | 404 `TASK_NOT_FOUND` |
+| `POST /{id}/return` con `zoneId` | Devuelve el recurso: `COMPLETED` | 409 `NO_FINISHED_TASK`, `TASK_IN_PROGRESS` |
+| `POST /{id}/cancel` | Cancela una orden `OPEN` | 409 `INVALID_STATE` |
 
 ## 5. Eventos que publica
 
-Eventos del catálogo relacionados con esta responsabilidad: `VehicleWithdrawnForMaintenance`
-("Recurso retirado por mantenimiento") y `VehicleReturnedToService` ("Recurso vuelve a estar
-disponible").
+A `urbanmove-mantenimiento-events` (`MAINTENANCE_TOPIC_ARN`), con outbox en la misma transacción que el cambio:
 
-Publica los dos ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
+| Evento | Cuándo |
+|---|---|
+| `MaintenanceOrderCreated` | Se abre una orden |
+| `VehicleWithdrawnForMaintenance` | Se retira el recurso; `reason` es el motivo de la orden |
+| `MaintenanceTaskStarted`, `MaintenanceTaskFinished` | Empieza o termina un trabajo |
+| `VehicleReturnedToService` | El recurso vuelve a la calle en `zoneId` |
 
-> PENDIENTE: decidir si hacen falta eventos para recarga, reparación, `READY_FOR_SERVICE` y creación de orden.
+El primero y los de tareas no están en el catálogo del enunciado: son una
+[propuesta](../10-equipo/propuesta-operaciones.md) para poder llegar a `CHARGING`, `REPAIRING` y
+`READY_FOR_SERVICE`.
 
 ## 6. Eventos que consume
 
-`VehicleBatteryLow` ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
+De `mantenimiento-deteccion-queue`, los dos que publica la
+[Lambda de detección](../04-lambdas/deteccion-de-mantenimiento.md): `VehicleBatteryLow` (abre una orden de
+recarga) y `MaintenanceRequired` (de reparación si es avería, de revisión si es por uso).
 
-> PENDIENTE: decidir si también consume un evento de incidencia para crear órdenes.
+Un evento repetido se descarta por su `eventId`. Si el recurso ya tiene una orden activa no se abre otra: se
+anota en el log. La avería no se pierde, porque su incidencia sigue abierta en [Incidencias](incidencias.md).
 
 ## 7. Dependencias de otros servicios
 
-> PENDIENTE: definir las dependencias.
+Ninguna llamada a otros servicios, salvo leer la clave pública de [Identidad](identidad.md). No pregunta a
+Disponibilidad si el recurso está libre: quien lo retira lo tiene delante, y así se puede trabajar aunque
+Disponibilidad no responda.
 
 ## 8. Almacenamiento
 
-PostgreSQL, con una base de datos propia ([acuerdos.md](../10-equipo/acuerdos.md)).
+PostgreSQL, con una base de datos propia ([acuerdos.md](../10-equipo/acuerdos.md)), con JDBC: tablas
+`maintenance_order`, `maintenance_task`, `idempotency_key`, `processed_event` y `outbox`.
 
 ## 9. Decisiones y notas
 
-- Diagrama de secuencia obligatorio de "retirada por mantenimiento" (§4.2).
-- Escenario de fallo de ejemplo: "error al procesar una orden de mantenimiento" (§7.1).
+- Dos personas que cambian la misma orden a la vez no se pisan: cada cambio exige la `version` que leyó
+  (bloqueo optimista) y la segunda recibe 409. Se prueba con ocho retiradas simultáneas.
+- Escenario de fallo (§7.1), "error al procesar una orden de mantenimiento": un mensaje que falla se reintenta
+  tres veces y acaba en `mantenimiento-deteccion-dlq`. Se prueba con una cola SQS real (ElasticMQ).
+- Métrica acordada `maintenance_orders_open`: órdenes en `OPEN`, contadas en la base al consultarla.
+- Estados, API y eventos decididos por Oussama, como responsable, el 29 de diciembre de 2026.
+- Diagrama de secuencia de la retirada en [flujo-mantenimiento.md](../09-flujos/flujo-mantenimiento.md).
+- Falta: que Disponibilidad reaccione a estos eventos
+  ([propuesta-operaciones.md](../10-equipo/propuesta-operaciones.md)) y borrar las filas publicadas del outbox.
 
 ## 10. Relacionado
 
