@@ -20,7 +20,7 @@ sistema faltan cambios en Disponibilidad y el data mart de demanda.
 | [Adquisiciones](../02-servicios/adquisiciones.md) | Registra compras y publica `VehiclePurchased` | 24 |
 | [Mantenimiento](../02-servicios/ordenes-de-mantenimiento.md) | De la retirada a la vuelta al servicio | 36 |
 | [Recolocación](../02-servicios/ordenes-de-recolocacion.md) | Órdenes a mano o por demanda | 48 |
-| [Incidencias](../02-servicios/incidencias.md) | Averías que abren una orden solas | 37 |
+| [Incidencias](../02-servicios/incidencias.md) | Averías que abren una orden solas | 32 |
 | [Lambda de detección](../04-lambdas/deteccion-de-mantenimiento.md) | Batería baja, uso excesivo y averías | 18 |
 | [Lambda de recolocación](../04-lambdas/recolocacion.md) | Zonas con más demanda que recursos | 18 |
 | App de mantenimiento (`src/apps/mantenimiento`) | Órdenes, incidencias y compras | 10 |
