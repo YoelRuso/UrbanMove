@@ -7,7 +7,7 @@ Es el proyecto final de Computación en la Nube (Grado en Ingeniería Informáti
 hecho por un grupo de tres personas. Practica microservicios, comunicación por eventos, funciones
 Lambda y un Data Lake sobre AWS.
 
-> **En desarrollo.** El flujo de reserva y viaje funciona en local. Todavía no está desplegado en AWS.
+> **En desarrollo.** El flujo de reserva y viaje y los de mantenimiento y recolocación funcionan en local. Todavía no está desplegado en AWS.
 
 ## Cómo funciona
 
@@ -32,14 +32,14 @@ Disponibilidad lo recibe y marca el vehículo como reservado.
 
 ## Qué hay hecho
 
-A 25 de diciembre de 2026:
+A 29 de diciembre de 2026:
 
 | Parte | Hecho | Falta |
 |---|---|---|
-| Microservicios | Reservas, Viajes, Disponibilidad e Inventario | Los demás, hasta 15 previstos. Entre ellos Identidad: por ahora no se validan los tokens |
-| Lambdas | Expiración de reservas e ingesta analítica | Detección de mantenimiento, recolocación y data marts |
+| Microservicios | Reservas, Viajes, Disponibilidad, Inventario, Identidad, Mantenimiento, Recolocación, Incidencias y Adquisiciones | Los demás, hasta 15 previstos. Que los cuatro primeros validen los tokens de Identidad y que Disponibilidad reaccione a mantenimiento y recolocación |
+| Lambdas | Expiración de reservas, ingesta analítica, detección de mantenimiento y recolocación | Data marts |
 | Datos | Data Lake con los eventos en bruto y validados | Capa agregada y data marts |
-| Aplicaciones | — | Usuarios, mantenimiento y dashboard |
+| Aplicaciones | Mantenimiento | Usuarios y dashboard |
 | Infraestructura | Terraform sobre LocalStack y CI en cada pull request | Despliegue en AWS |
 
 ## Decisiones principales
@@ -54,8 +54,8 @@ El resto está en los [ADR](docs/08-adr/README.md).
 
 ## Tecnologías
 
-Java 25 y Spring Boot 4.1 · Python 3.14 en las Lambdas · PostgreSQL · SNS, SQS, S3 y EventBridge
-Scheduler · Terraform · Docker y LocalStack · GitHub Actions
+Java 25 y Spring Boot 4.1 · Python 3.14 en las Lambdas · PostgreSQL · SNS, SQS, S3, DynamoDB y
+EventBridge Scheduler · React · Terraform · Docker y LocalStack · GitHub Actions
 
 ## Probarlo en local
 
@@ -69,7 +69,8 @@ terraform -chdir=src/infra/local apply
 ```
 
 Después, sigue [Probar el flujo de usuario en local](docs/07-devops/probar-flujo-usuario-en-local.md) para
-arrancar los servicios y recorrer una reserva y un viaje completos.
+arrancar los servicios y recorrer una reserva y un viaje completos. Para mantenimiento, recolocación e
+incidencias, con su app, sigue [Probar operaciones en local](docs/07-devops/probar-operaciones-en-local.md).
 
 Los tests de un servicio necesitan Docker, porque usan bases de datos reales con Testcontainers:
 
@@ -84,6 +85,7 @@ cd src/services/reservas
 |---|---|
 | [`src/services`](src/services) | Un proyecto Spring Boot por microservicio |
 | [`src/lambdas`](src/lambdas) | Las funciones Lambda |
+| [`src/apps`](src/apps) | Las aplicaciones web |
 | [`src/contracts`](src/contracts/README.md) | Los contratos de eventos (JSON Schema) y de API (OpenAPI) |
 | [`src/infra`](src/infra) | Terraform |
 | [`docs`](docs/README.md) | La documentación completa del proyecto |
