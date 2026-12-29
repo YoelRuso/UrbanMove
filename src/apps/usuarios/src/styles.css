@@ -23,6 +23,11 @@ header {
   gap: 0.75rem;
 }
 
+header span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 header h1 {
   margin-right: auto;
 }
@@ -47,7 +52,14 @@ label {
   font-size: 0.85rem;
 }
 
+form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 22rem;
+}
+
 button,
+input,
 select {
   font: inherit;
   padding: 0.45rem 0.8rem;

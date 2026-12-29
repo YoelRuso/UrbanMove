@@ -1,6 +1,13 @@
 import { ApiError } from './client'
 
 const BY_CODE: Record<string, string> = {
+  INVALID_CREDENTIALS: 'El correo o la contraseña no son correctos.',
+  EMAIL_ALREADY_REGISTERED: 'Ya hay una cuenta con ese correo. Inicia sesión.',
+  INVALID_EMAIL: 'El correo no es válido.',
+  WEAK_PASSWORD: 'La contraseña debe tener al menos 8 caracteres y no ser demasiado larga (72 como máximo).',
+  UNAUTHENTICATED: 'Tu sesión ha caducado.',
+  FORBIDDEN: 'Tu cuenta no tiene permiso para hacer esto.',
+  IDENTITY_UNREACHABLE: 'No podemos comprobar tu sesión. Inténtalo de nuevo.',
   RESOURCE_UNAVAILABLE: 'Ese vehículo ya no está disponible.',
   AVAILABILITY_UNREACHABLE: 'No podemos comprobar la disponibilidad. Inténtalo de nuevo.',
   INVALID_STATE: 'La operación ya no es posible: el estado ha cambiado o la reserva ha caducado.',
