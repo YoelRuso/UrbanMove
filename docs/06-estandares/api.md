@@ -18,23 +18,27 @@ responsable: PENDIENTE
 
 ## Convenciones
 
-> PENDIENTE: elegir el estilo de API (REST u otro) y el formato del contrato (OpenAPI, README o colección).
+Acordadas por el grupo el 4 de diciembre de 2026. El detalle está en
+[estandares-transversales.md](estandares-transversales.md) y las APIs de cada servicio en
+[apis-de-servicios.md](../02-servicios/apis-de-servicios.md).
 
-> PENDIENTE: definir las convenciones de rutas, nombres de recursos y versionado de la API.
+- **Estilo y contrato:** REST con JSON y un OpenAPI 3.1 por servicio en
+  `src/contracts/api/<servicio>.openapi.yaml`.
+- **Rutas y versionado:** `/api/v1/<recursos-en-plural>` y `/internal/v1/...` para llamadas internas.
+  Nombres en inglés, UUID e ISO-8601 en UTC.
+- **Errores:** `application/problem+json` con los campos extra `code` y `correlationId`. 400
+  validación, 401 sin token, 403 sin permiso, 404 no existe, 409 conflicto o estado inválido y 503
+  dependencia no disponible.
+- **Paginación:** `page` desde 0 y `size` (20 por defecto, máximo 100). Respuesta con `items`,
+  `page`, `size` y `total`.
+- **Autenticación:** JWT de Identidad en `Authorization: Bearer`, validado en cada servicio, con los
+  roles `USER`, `MAINTENANCE`, `ADMIN` y `SYSTEM`
+  ([ADR 0004](../08-adr/0004-autenticacion-con-jwt-propio.md)).
+- **Correlación:** cabecera `X-Correlation-Id` en la petición y en la respuesta.
+- **Health check:** `GET /actuator/health`.
+- **Idempotencia:** cabecera `Idempotency-Key` obligatoria en los POST que crean (reserva y viaje).
 
-> PENDIENTE: definir el formato común de errores y los códigos HTTP por tipo de error.
-
-> PENDIENTE: definir la paginación y los filtros de las consultas.
-
-> PENDIENTE: definir la autenticación en las llamadas (cabecera, formato del token) y la autorización por rol.
-
-> PENDIENTE: definir la propagación del identificador de correlación en cabeceras.
-
-> PENDIENTE: definir el endpoint de health check (§7.1, §9).
-
-> PENDIENTE: definir la idempotencia de las operaciones de escritura sensibles (p. ej. crear reserva).
-
-> PENDIENTE: decidir dónde viven los contratos en el repositorio y cómo se validan en el pipeline.
+> PENDIENTE: decidir cómo se validan los contratos en el pipeline.
 
 ## Relacionado
 

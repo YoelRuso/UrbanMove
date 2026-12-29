@@ -15,18 +15,17 @@ Hay que incorporar **al menos cuatro**:
 
 | Mecanismo | ¿Se usa? | Dónde |
 |---|---|---|
-| Reintentos controlados para llamadas o procesamiento de eventos | Propuesto | Reentrega de SQS a cada consumidor antes de pasar a la DLQ ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)) |
-| Colas o tópicos para desacoplar microservicios y evitar pérdida de eventos | Propuesto | Tópicos SNS por dominio y una cola SQS por consumidor ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)) |
-| Dead-letter queue o almacenamiento de eventos fallidos para su revisión | Propuesto | Una DLQ por cola de consumidor ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)) |
-| Operaciones idempotentes para evitar duplicados al reprocesar mensajes | Propuesto | Consumidores que descartan los eventos repetidos por su identificador ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)) |
-| Timeouts y gestión explícita de errores entre microservicios | PENDIENTE | PENDIENTE |
-| Degradación funcional (p. ej. finalizar un viaje aunque un servicio secundario no esté disponible; el enunciado cita uno de recomendaciones, que UrbanMove no tiene) | PENDIENTE | PENDIENTE |
-| Health checks en microservicios y reinicio automático de contenedores | PENDIENTE | PENDIENTE |
-| Persistencia de eventos críticos antes de ejecutar procesamiento secundario | Propuesto | Outbox transaccional en los productores ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)) |
+| Reintentos controlados para llamadas o procesamiento de eventos | Sí | Reentrega de SQS a cada consumidor antes de pasar a la DLQ ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)) |
+| Colas o tópicos para desacoplar microservicios y evitar pérdida de eventos | Sí | Tópicos SNS por dominio y una cola SQS por consumidor ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)) |
+| Dead-letter queue o almacenamiento de eventos fallidos para su revisión | Sí | Una DLQ por cola de consumidor ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)) |
+| Operaciones idempotentes para evitar duplicados al reprocesar mensajes | Sí | Consumidores que descartan los eventos repetidos por su identificador ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)) |
+| Timeouts y gestión explícita de errores entre microservicios | Sí | Timeouts, reintentos solo en GET, circuit breaker de Reservas hacia Disponibilidad y fallo cerrado con 503 ([estandares-transversales.md](estandares-transversales.md)) |
+| Degradación funcional (p. ej. finalizar un viaje aunque un servicio secundario no esté disponible; el enunciado cita uno de recomendaciones, que UrbanMove no tiene) | Sí | Finalizar un viaje depende solo de la base de Viajes y del outbox; Disponibilidad, Historial y analítica se actualizan por eventos |
+| Health checks en microservicios y reinicio automático de contenedores | Sí | `GET /actuator/health` y reinicio automático del contenedor en todos los servicios |
+| Persistencia de eventos críticos antes de ejecutar procesamiento secundario | Sí | Outbox transaccional en los productores ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)) |
 
-Si se acepta el ADR 0002, estos cinco mecanismos cubrirían el mínimo de cuatro.
-
-> PENDIENTE: decidir si se aplican también timeouts, degradación funcional y health checks, e indicar dónde.
+Con el ADR 0002 aceptado y los [estándares transversales](estandares-transversales.md) acordados el
+4 de diciembre de 2026, se usan los ocho mecanismos: el doble del mínimo de cuatro.
 
 ## Escenarios de fallo (§7.1, §11.5)
 
@@ -68,7 +67,10 @@ concreta para mitigarlos.
 
 ## Normas de gestión de errores
 
-> PENDIENTE: definir los valores por defecto de timeouts, número de reintentos y backoff.
+- **Valores por defecto:** conexión 1 s y lectura 2 s; 2 reintentos con espera creciente, solo en
+  GET; circuit breaker que se abre al fallar el 50 % de 10 llamadas y espera 10 s. Son puntos de
+  partida sin medir ([estandares-transversales.md](estandares-transversales.md)).
+- **Eventos:** tres intentos antes de la DLQ (`maxReceiveCount = 3`).
 
 > PENDIENTE: definir cómo se reprocesa un evento desde la DLQ.
 

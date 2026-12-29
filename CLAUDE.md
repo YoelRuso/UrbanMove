@@ -29,8 +29,9 @@ No copies aquí el stack, las versiones ni las normas: están en el vault.
 ## Límites
 
 - Nunca escribas ni muestres credenciales o tokens, ni leas `.env` (§17).
-- No hagas commit, push ni PR sin que te lo pidan. Todo entra por PR, con la aprobación de una persona
-  distinta del autor: ver `docs/06-estandares/git-y-pull-requests.md`.
+- Haz commit sin preguntar al terminar cada cambio coherente, según `docs/06-estandares/commits.md`.
+  Push y PR, solo si te lo piden. Todo entra por PR, con la aprobación de una persona distinta del
+  autor: ver `docs/06-estandares/git-y-pull-requests.md`.
 - En commits, PR, ramas y etiquetas no añadas `Co-authored-by` ni menciones a Claude o a agentes de IA,
   ni uses "Claude" como autor.
 - No ejecutes `terraform apply` o `destroy` contra AWS ni despliegues sin que te lo pidan e indiquen el

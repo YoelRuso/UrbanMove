@@ -37,13 +37,13 @@ Eventos del catálogo relacionados con esta responsabilidad: `RelocationOrderCre
 creada para mover recursos entre zonas") y `RelocationOrderCompleted` ("Orden completada por el
 equipo de mantenimiento").
 
-> PENDIENTE: confirmar que este servicio publica ambos eventos y decidir si los estados asignada y en curso emiten evento.
+Publica los dos ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
+
+> PENDIENTE: decidir si los estados asignada y en curso emiten evento.
 
 ## 6. Eventos que consume
 
-`DemandHotspotDetected` ("Zona con demanda superior a la disponibilidad") está relacionado.
-
-> PENDIENTE: decidir si las órdenes se crean consumiendo `DemandHotspotDetected` o por llamada de la Lambda de recolocación.
+`DemandHotspotDetected` ("Zona con demanda superior a la disponibilidad"): crea las órdenes de recolocación ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
 
 ## 7. Dependencias de otros servicios
 

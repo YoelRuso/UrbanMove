@@ -1,12 +1,12 @@
 ---
 tipo: adr
-estado: borrador
+estado: revisado
 responsable: Joel
 ---
 
 # ADR 0001: Emulación local de AWS con LocalStack (Student Plan)
 
-- **Estado:** propuesto
+- **Estado:** aceptado (4 de diciembre de 2026)
 - **Fecha:** 2026-10-27
 - **Autores:** Joel
 

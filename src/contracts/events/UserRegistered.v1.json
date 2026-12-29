@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/UserRegistered.v1.json",
+  "title": "UserRegistered v1",
+  "description": "Alta de usuario. Perfiles crea el perfil al recibirlo. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "UserRegistered"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "userId",
+        "role"
+      ],
+      "properties": {
+        "userId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Usuario creado."
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "USER",
+            "MAINTENANCE",
+            "ADMIN"
+          ],
+          "description": "Rol con el que se crea. El registro público crea siempre USER."
+        }
+      }
+    }
+  }
+}

@@ -37,11 +37,15 @@ Eventos del catálogo relacionados con esta responsabilidad: `VehicleWithdrawnFo
 ("Recurso retirado por mantenimiento") y `VehicleReturnedToService` ("Recurso vuelve a estar
 disponible").
 
-> PENDIENTE: confirmar que este servicio publica ambos eventos y decidir si hacen falta eventos para recarga, reparación, `READY_FOR_SERVICE` y creación de orden.
+Publica los dos ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
+
+> PENDIENTE: decidir si hacen falta eventos para recarga, reparación, `READY_FOR_SERVICE` y creación de orden.
 
 ## 6. Eventos que consume
 
-> PENDIENTE: decidir si consume `VehicleBatteryLow` o un evento de incidencia para crear órdenes, o si las crea la Lambda de detección de mantenimiento.
+`VehicleBatteryLow` ([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
+
+> PENDIENTE: decidir si también consume un evento de incidencia para crear órdenes.
 
 ## 7. Dependencias de otros servicios
 

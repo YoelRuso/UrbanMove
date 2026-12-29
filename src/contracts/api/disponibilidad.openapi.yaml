@@ -1,0 +1,152 @@
+openapi: 3.1.0
+info:
+  title: UrbanMove · Disponibilidad
+  version: 1.0.0
+  description: >-
+    Qué recursos se pueden reservar en cada momento. Disponibilidad es dueña del estado
+    operativo del recurso (ADR 0005) y no tiene escrituras: el estado cambia solo por
+    eventos. Contrato acordado por el grupo el 4 de diciembre de 2026: ver
+    docs/02-servicios/apis-de-servicios.md.
+security:
+  - bearerAuth: []
+tags:
+  - name: availability
+paths:
+  /api/v1/availability:
+    get:
+      tags: [availability]
+      operationId: listAvailableResources
+      summary: Listar recursos reservables
+      description: Rol USER.
+      parameters:
+        - name: zoneId
+          in: query
+          required: false
+          schema: {type: string, format: uuid}
+        - name: type
+          in: query
+          required: false
+          schema: {$ref: '#/components/schemas/ResourceType'}
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Una página de recursos reservables.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AvailableResourcePage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /api/v1/availability/{resourceId}:
+    get:
+      tags: [availability]
+      operationId: getResourceAvailability
+      summary: Consultar si un recurso es reservable
+      description: Roles USER y SYSTEM. Lo llaman Reservas antes de reservar y Viajes antes de iniciar sin reserva.
+      parameters:
+        - name: resourceId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Estado del recurso.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourceAvailability'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT de Identidad (RS256) con sub, roles, iss y exp. Ver ADR 0004.
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Si falta, la genera el primer servicio que recibe la petición.
+      schema: {type: string, format: uuid}
+    Page:
+      name: page
+      in: query
+      required: false
+      schema: {type: integer, minimum: 0, default: 0}
+    Size:
+      name: size
+      in: query
+      required: false
+      schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+  schemas:
+    ResourceType:
+      type: string
+      enum: [BIKE, SCOOTER]
+    ResourceState:
+      type: string
+      description: Estado operativo (docs/01-arquitectura/estados-recurso.md).
+      enum: [AVAILABLE, RESERVED, IN_USE, LOW_BATTERY, WITHDRAWN, CHARGING, REPAIRING, READY_FOR_SERVICE, RETIRED]
+    AvailableResource:
+      type: object
+      required: [resourceId, type, zoneId]
+      properties:
+        resourceId: {type: string, format: uuid}
+        type: {$ref: '#/components/schemas/ResourceType'}
+        zoneId: {type: string, format: uuid}
+    ResourceAvailability:
+      type: object
+      required: [resourceId, reservable, state, zoneId]
+      properties:
+        resourceId: {type: string, format: uuid}
+        reservable: {type: boolean}
+        state: {$ref: '#/components/schemas/ResourceState'}
+        zoneId: {type: string, format: uuid}
+    AvailableResourcePage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/AvailableResource'}
+        page: {type: integer, minimum: 0}
+        size: {type: integer, minimum: 1}
+        total: {type: integer, minimum: 0}
+    Problem:
+      type: object
+      description: application/problem+json (RFC 9457) con los campos extra code y correlationId.
+      required: [status, code]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        code: {type: string, description: Código de error en MAYUSCULAS_CON_GUION_BAJO.}
+        correlationId: {type: string, format: uuid}
+  responses:
+    BadRequest:
+      description: Validación fallida.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unauthorized:
+      description: Sin token o token no válido.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Forbidden:
+      description: Sin permiso para esta operación.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotFound:
+      description: No existe.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}

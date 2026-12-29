@@ -1,0 +1,12 @@
+{
+  "eventId": "7b0f6f0e-3f2e-4a58-9d4a-000000000007",
+  "eventType": "VehicleBatteryLow",
+  "schemaVersion": 1,
+  "occurredAt": "2026-12-02T09:15:30Z",
+  "source": "por-decidir",
+  "correlationId": "c1d2e3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+  "payload": {
+    "resourceId": "f0e1d2c3-b4a5-4968-8776-5a4b3c2d1e0f",
+    "batteryPercent": 12
+  }
+}

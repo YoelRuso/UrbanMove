@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/DemandHotspotDetected.v1.json",
+  "title": "DemandHotspotDetected v1",
+  "description": "Zona con demanda superior a la disponibilidad. El productor (analítica o la Lambda de recolocación) sigue por decidir. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "DemandHotspotDetected"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "zoneId",
+        "windowStart",
+        "windowEnd",
+        "demand",
+        "available"
+      ],
+      "properties": {
+        "zoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona con déficit."
+        },
+        "windowStart": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Inicio de la ventana analizada. ISO-8601 en UTC."
+        },
+        "windowEnd": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fin de la ventana analizada. ISO-8601 en UTC."
+        },
+        "demand": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "available": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

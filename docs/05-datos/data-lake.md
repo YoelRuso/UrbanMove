@@ -13,19 +13,19 @@ eventos para análisis, auditoría y generación de data marts.
 Puede implementarse con S3, LocalStack, MinIO, ficheros particionados o una alternativa
 justificada.
 
-> PENDIENTE: elegir la tecnología del Data Lake (el equipo ha indicado AWS, lo que apunta a S3, pero falta confirmarlo).
+S3, en el bucket `urbanmove-datalake` ([ADR 0006](../08-adr/0006-ingesta-y-data-lake-en-s3.md)).
 
 ## Capas
 
 | Capa | Contenido (§8.1) | Quién escribe | Formato |
 |---|---|---|---|
-| Raw | Eventos tal como llegan desde los microservicios o el bus de eventos. | PENDIENTE | PENDIENTE |
-| Trusted | Eventos validados, normalizados y con esquema conocido. | PENDIENTE | PENDIENTE |
+| Raw | Eventos tal como llegan desde los microservicios o el bus de eventos. | Ingesta analítica | JSON |
+| Trusted | Eventos validados, normalizados y con esquema conocido. | Ingesta analítica | JSON |
 | Curated | Datos preparados para consumo analítico y construcción de data marts. | PENDIENTE | PENDIENTE |
 
 El mínimo para aprobar exige separación "raw, trusted o curated, aunque sea simplificada" (§14).
 
-> PENDIENTE: decidir el formato de fichero de cada capa (JSON, Parquet...) y qué componente promueve los datos entre capas.
+> PENDIENTE: decidir quién genera la capa curated y en qué formato.
 
 ## Particionado
 
@@ -40,12 +40,17 @@ s3://urbanmove-datalake/curated/domain=demand/
 
 El Data Lake debe almacenar eventos particionados para crecer por volumen y tiempo (§7.2).
 
-> PENDIENTE: fijar el esquema de particionado definitivo de cada capa y el nombre del bucket o la ruta raíz.
+`raw/`, `trusted/` y `rejected/` usan la misma ruta, con la fecha de `occurredAt` en UTC:
+
+```
+<capa>/year=2026/month=12/day=02/source=viajes/event_type=RideStarted/<eventId>.json
+```
+
+Un mensaje sin esos campos válidos va a `<capa>/unparsed/<messageId>.json`.
 
 ## Requisitos relacionados
 
-- La ingesta la hace la Lambda [Ingesta analítica](../04-lambdas/ingesta-analitica.md), si se
-  elige como obligatoria.
+- La ingesta la hace la Lambda [Ingesta analítica](../04-lambdas/ingesta-analitica.md).
 - El flujo de analítica pide que "los eventos se almacenen en el Data Lake" (§11.3).
 - El flujo de usuario termina con "Se genera historial y eventos para el Data Lake" (§11.1).
 

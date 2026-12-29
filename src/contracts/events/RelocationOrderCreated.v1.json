@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/RelocationOrderCreated.v1.json",
+  "title": "RelocationOrderCreated v1",
+  "description": "Orden creada para mover recursos entre zonas. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "RelocationOrderCreated"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "orderId",
+        "fromZoneId",
+        "toZoneId",
+        "resourceType",
+        "quantity"
+      ],
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Orden de recolocación."
+        },
+        "fromZoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona de origen."
+        },
+        "toZoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona de destino."
+        },
+        "resourceType": {
+          "type": "string",
+          "enum": [
+            "BIKE",
+            "SCOOTER"
+          ]
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

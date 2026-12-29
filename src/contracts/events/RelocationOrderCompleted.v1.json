@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/RelocationOrderCompleted.v1.json",
+  "title": "RelocationOrderCompleted v1",
+  "description": "Orden completada por el equipo de mantenimiento. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "RelocationOrderCompleted"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "orderId",
+        "toZoneId",
+        "quantity"
+      ],
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Orden de recolocación."
+        },
+        "toZoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona de destino."
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

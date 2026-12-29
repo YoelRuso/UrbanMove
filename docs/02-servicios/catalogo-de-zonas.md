@@ -26,25 +26,28 @@ geográficos simplificados.
 
 Zonas, restricciones de aparcamiento, áreas de operación y metadatos geográficos simplificados.
 
-> PENDIENTE: definir el modelo de zona y el nivel de simplificación geográfica.
+La API expone `id`, `name` y `parkingAllowed` ([apis-de-servicios.md](apis-de-servicios.md#zonas)).
+
+> PENDIENTE: definir el nivel de simplificación geográfica.
 
 ## 4. API
 
-> PENDIENTE: definir endpoints de consulta de zonas y validación de zona permitida.
+Listar zonas y consultar una zona, para cualquier usuario autenticado. La zona permitida se valida
+con `parkingAllowed`. Endpoints en [apis-de-servicios.md](apis-de-servicios.md#zonas).
 
 ## 5. Eventos que publica
 
-El enunciado no asocia ningún evento a este servicio.
-
-> PENDIENTE: decidir si publica eventos (p. ej. cambios de zona).
+Ninguno: el enunciado no le asocia eventos y el
+[catálogo acordado](../03-eventos/contratos-de-eventos.md) tampoco.
 
 ## 6. Eventos que consume
 
-> PENDIENTE: definir si consume algún evento.
+Ninguno.
 
 ## 7. Dependencias de otros servicios
 
-> PENDIENTE: definir qué servicios lo consultan (p. ej. Viajes para validar la zona de destino).
+No depende de otros servicios. Lo consulta [Viajes](viajes.md) para validar la zona de destino al
+finalizar un viaje.
 
 ## 8. Almacenamiento
 

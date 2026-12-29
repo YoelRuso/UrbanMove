@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/VehicleReserved.v1.json",
+  "title": "VehicleReserved v1",
+  "description": "Reserva creada sobre un recurso disponible. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "VehicleReserved"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "reservationId",
+        "userId",
+        "resourceId",
+        "zoneId",
+        "expiresAt"
+      ],
+      "properties": {
+        "reservationId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Reserva."
+        },
+        "userId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Dueño de la reserva."
+        },
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Recurso reservado."
+        },
+        "zoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona del recurso al reservar."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Momento en que vence si no se confirma. ISO-8601 en UTC."
+        }
+      }
+    }
+  }
+}

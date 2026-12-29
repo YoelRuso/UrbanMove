@@ -1,0 +1,5 @@
+# Dependencias para validar los contratos en local y en el pipeline. Versiones fijadas: las actualiza Dependabot.
+jsonschema==4.26.0
+rfc3339-validator==0.1.4
+openapi-spec-validator==0.9.0
+pyyaml==6.0.4
