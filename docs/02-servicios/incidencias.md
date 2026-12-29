@@ -21,39 +21,53 @@ usuarios y mantenimiento.
 
 ## 3. Datos de los que es dueño
 
-Incidencia: tipo (avería, vandalismo, bloqueo, desaparecido u otra), recurso, quién la reporta
-(usuario o mantenimiento) y estado.
+Incidencia: recurso, tipo, descripción (hasta 500 caracteres), quién la reporta y cuándo, estado y, al
+resolverla, quién, cuándo y con qué explicación.
 
-> PENDIENTE: definir el modelo de datos y los estados de una incidencia.
+- Tipos: `BREAKDOWN`, `VANDALISM`, `BLOCKED`, `MISSING` y `OTHER`.
+- Estados: `REPORTED` y `RESOLVED`. Una incidencia resuelta no se reabre: se reporta otra.
 
 ## 4. API
 
-> PENDIENTE: definir endpoints para reportar y consultar incidencias.
+Rutas bajo `/api/v1/incidents`. Contrato:
+[incidencias.openapi.yaml](../../src/contracts/api/incidencias.openapi.yaml).
+
+| Método y ruta | Quién | Qué hace |
+|---|---|---|
+| `POST /` con `resourceId`, `type` y `description` | `USER`, `MAINTENANCE`, `ADMIN` | Reporta. Exige `Idempotency-Key` |
+| `GET /{id}` | Quien la reportó, `MAINTENANCE`, `ADMIN` | La consulta; 403 para otro usuario |
+| `GET /?status=&resourceId=&page=&size=` | `USER`, `MAINTENANCE`, `ADMIN` | Un usuario solo ve las suyas |
+| `POST /{id}/resolve` con `resolution` | `MAINTENANCE`, `ADMIN` | La resuelve; 409 `INVALID_STATE` si ya lo estaba |
 
 ## 5. Eventos que publica
 
-El catálogo de §6 no incluye ningún evento de incidencias.
-
-> PENDIENTE: decidir si se añade un evento de incidencia (necesario, por ejemplo, para que Historial y la detección de mantenimiento la conozcan).
+`IncidentReported`, a `urbanmove-incidencias-events` (`INCIDENTS_TOPIC_ARN`), con outbox en la misma transacción
+que el alta. No está en el catálogo de §6: es una [propuesta](../10-equipo/propuesta-operaciones.md) para que
+la [detección de mantenimiento](../04-lambdas/deteccion-de-mantenimiento.md) y Historial la conozcan. No lleva
+la descripción, porque el texto libre puede tener datos personales.
 
 ## 6. Eventos que consume
 
-> PENDIENTE: definir si consume algún evento.
+Ninguno.
 
 ## 7. Dependencias de otros servicios
 
-> PENDIENTE: definir las dependencias.
+Ninguna llamada a otros servicios, salvo leer la clave pública de [Identidad](identidad.md). No comprueba que
+el recurso exista.
 
 ## 8. Almacenamiento
 
-PostgreSQL, con una base de datos propia ([acuerdos.md](../10-equipo/acuerdos.md)).
+PostgreSQL, con una base de datos propia ([acuerdos.md](../10-equipo/acuerdos.md)), con JDBC: tablas
+`incident`, `idempotency_key` y `outbox`.
 
 ## 9. Decisiones y notas
 
-- Historial debe permitir consultar las incidencias (§4.1).
-- La app de mantenimiento consulta recursos con avería o uso anómalo (§3.2).
-
-> PENDIENTE: decidir si se implementa.
+- Es opcional, pero se implementa: sin ella nadie puede avisar de una avería y el flujo de mantenimiento
+  solo empezaría por batería o por uso.
+- Historial debe permitir consultar las incidencias (§4.1): le basta con `IncidentReported`.
+- Métrica `incidents_reported_total`, contada tras confirmar la transacción.
+- Terminar una orden de mantenimiento no resuelve la incidencia: lo hace una persona, con su explicación.
+- Decidido por Oussama, como responsable, el 29 de diciembre de 2026.
 
 ## 10. Relacionado
 
