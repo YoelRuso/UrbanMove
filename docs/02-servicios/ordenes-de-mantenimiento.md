@@ -92,6 +92,8 @@ PostgreSQL, con una base de datos propia ([acuerdos.md](../10-equipo/acuerdos.md
   (bloqueo optimista) y la segunda recibe 409. Se prueba con ocho retiradas simultáneas.
 - Escenario de fallo (§7.1), "error al procesar una orden de mantenimiento": un mensaje que falla se reintenta
   tres veces y acaba en `mantenimiento-deteccion-dlq`. Se prueba con una cola SQS real (ElasticMQ).
+- De un evento se valida solo lo que se usa: sobre, versión, recurso y motivo. Una avería no se pierde porque falte un
+  campo que este servicio no lee.
 - Métrica acordada `maintenance_orders_open`: órdenes en `OPEN`, contadas en la base al consultarla.
 - Estados, API y eventos decididos por Oussama, como responsable, el 29 de diciembre de 2026.
 - Diagrama de secuencia de la retirada en [flujo-mantenimiento.md](../09-flujos/flujo-mantenimiento.md).
