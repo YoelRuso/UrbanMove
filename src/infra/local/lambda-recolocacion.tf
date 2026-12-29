@@ -30,6 +30,12 @@ resource "aws_iam_role" "relocation_lambda" {
   })
 }
 
+# Escribir en CloudWatch Logs. LocalStack no lo exige; AWS sí.
+resource "aws_iam_role_policy_attachment" "relocation_lambda_logs" {
+  role       = aws_iam_role.relocation_lambda.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
 resource "aws_iam_role_policy" "relocation_lambda" {
   name = "detect-demand-hotspots"
   role = aws_iam_role.relocation_lambda.id

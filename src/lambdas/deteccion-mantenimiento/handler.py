@@ -15,8 +15,8 @@ from functools import cache
 SERVICE = "lambda-deteccion"
 # Con el mismo hecho sale siempre el mismo eventId: si se publica dos veces, el consumidor descarta la segunda.
 NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://urbanmove.example/deteccion")
-# Más que los 14 días que un mensaje puede pasar en una cola SQS.
-PROCESSED_TTL_SECONDS = 15 * 24 * 3600
+# Los hechos caducan solos. Un recurso que pasa por el taller antes de este plazo no pierde nada.
+FACTS_TTL_SECONDS = 365 * 24 * 3600
 INCIDENTS_THAT_NEED_WORK = {"BREAKDOWN", "VANDALISM", "BLOCKED"}
 
 
@@ -76,59 +76,47 @@ def publish(event_type, key, payload, cause):
     )
 
 
-def resource_key(resource_id):
-    return {"pk": {"S": f"RESOURCE#{resource_id}"}}
+def instant(event):
+    """El momento en UTC y siempre con la misma forma, para que ordenar el texto sea ordenar por fecha."""
+    when = datetime.fromisoformat(event["occurredAt"]).astimezone(UTC)
+    return when.isoformat(timespec="microseconds")
 
 
-def apply_once(event, expression, values):
-    """Actualiza el recurso y apunta el ``eventId`` a la vez: una entrega repetida no cuenta dos veces."""
-    try:
-        dynamodb().transact_write_items(
-            TransactItems=[
-                {
-                    "Put": {
-                        "TableName": os.environ["STATE_TABLE"],
-                        "Item": {
-                            "pk": {"S": f"EVENT#{event['eventId']}"},
-                            "expiresAt": {
-                                "N": str(int(time.time()) + PROCESSED_TTL_SECONDS)
-                            },
-                        },
-                        "ConditionExpression": "attribute_not_exists(pk)",
-                    }
-                },
-                {
-                    "Update": {
-                        "TableName": os.environ["STATE_TABLE"],
-                        "Key": resource_key(event["payload"]["resourceId"]),
-                        "UpdateExpression": expression,
-                        "ExpressionAttributeValues": values,
-                    }
-                },
-            ]
-        )
-    except dynamodb().exceptions.TransactionCanceledException as error:
-        reasons = error.response.get("CancellationReasons", [])
-        if not reasons or reasons[0].get("Code") != "ConditionalCheckFailed":
-            raise  # conflicto con otra ejecución: el mensaje se reintenta
-
-
-def read_state(resource_id):
-    item = (
-        dynamodb()
-        .get_item(
-            TableName=os.environ["STATE_TABLE"],
-            Key=resource_key(resource_id),
-            ConsistentRead=True,
-        )
-        .get("Item", {})
+def put_fact(resource_id, kind, at, unique, **attributes):
+    """Apunta algo que le ha pasado al recurso. Repetirlo escribe el mismo elemento: no cuenta dos veces."""
+    dynamodb().put_item(
+        TableName=os.environ["STATE_TABLE"],
+        Item={
+            "resourceId": {"S": resource_id},
+            "sk": {"S": f"{kind}#{at}#{unique}"},
+            "expiresAt": {"N": str(int(time.time()) + FACTS_TTL_SECONDS)},
+            **attributes,
+        },
     )
-    return {
-        "seconds": int(item.get("secondsSinceRecharge", {"N": "0"})["N"]),
-        "rides": int(item.get("ridesSinceReview", {"N": "0"})["N"]),
-        "cycle": int(item.get("serviceCycle", {"N": "0"})["N"]),
-        "notified": set(item.get("notified", {"SS": []})["SS"]),
-    }
+
+
+def read_facts(resource_id):
+    """Devuelve, por tipo, los hechos del recurso como pares (instante, elemento), del primero al último."""
+    facts = {}
+    page = {}
+    while True:
+        result = dynamodb().query(
+            TableName=os.environ["STATE_TABLE"],
+            KeyConditionExpression="resourceId = :resource",
+            ExpressionAttributeValues={":resource": {"S": resource_id}},
+            ConsistentRead=True,
+            **page,
+        )
+        for item in result["Items"]:
+            kind, at, _ = item["sk"]["S"].split("#", 2)
+            facts.setdefault(kind, []).append((at, item))
+        if "LastEvaluatedKey" not in result:
+            return facts
+        page = {"ExclusiveStartKey": result["LastEvaluatedKey"]}
+
+
+def last(facts, kind):
+    return facts[kind][-1][0] if kind in facts else ""
 
 
 def battery_percent(seconds):
@@ -136,53 +124,52 @@ def battery_percent(seconds):
     return max(0, round(100 - drained))
 
 
-def notify_once(resource_id, state, need, event_type, payload, cause):
-    """Avisa una sola vez por necesidad hasta que el recurso vuelva del taller (``cycle``).
+def check_needs(resource_id, cause):
+    """Decide a partir de todos los hechos guardados, así que no importa en qué orden hayan llegado."""
+    facts = read_facts(resource_id)
+    returned = last(facts, "RETURN")
+    recharged = last(facts, "RECHARGE")
+    reviewed = last(facts, "REVIEW")
+    rides = facts.get("RIDE", [])
+    if not any(at > returned for at, _ in rides):
+        return  # no se ha usado desde que volvió del taller
+    seconds = sum(int(ride["seconds"]["N"]) for at, ride in rides if at > recharged)
+    percent = battery_percent(seconds)
+    if os.environ.get("ESTIMATE_BATTERY", "true") == "true" and percent <= number(
+        "LOW_BATTERY_PERCENT", "20"
+    ):
+        payload = {"resourceId": resource_id, "batteryPercent": percent}
+        notify_once(facts, returned, "LOW_BATTERY", "VehicleBatteryLow", payload, cause)
+    uses = sum(at > reviewed for at, _ in rides)
+    if uses >= number("MAX_RIDES_SINCE_REVIEW", "50"):
+        payload = {"resourceId": resource_id, "reason": "EXCESSIVE_USE"}
+        notify_once(
+            facts, returned, "EXCESSIVE_USE", "MaintenanceRequired", payload, cause
+        )
 
-    Se marca después de publicar. Si falla entre medias, el reintento publica otra vez el mismo ``eventId``.
+
+def notify_once(facts, returned, need, event_type, payload, cause):
+    """Avisa una vez por necesidad desde la última vuelta al servicio (``returned``).
+
+    Se apunta después de publicar. Si falla entre medias, el reintento publica otra vez el mismo ``eventId``.
     """
-    if need in state["notified"]:
+    resource_id = payload["resourceId"]
+    notice = f"{returned}#{need}"
+    if any(
+        item["sk"]["S"] == f"NOTICE#{notice}" for _, item in facts.get("NOTICE", [])
+    ):
         return
-    publish(event_type, f"{resource_id}:{need}:{state['cycle']}", payload, cause)
-    dynamodb().update_item(
-        TableName=os.environ["STATE_TABLE"],
-        Key=resource_key(resource_id),
-        UpdateExpression="ADD notified :need",
-        ExpressionAttributeValues={":need": {"SS": [need]}},
-    )
+    publish(event_type, f"{resource_id}:{need}:{returned}", payload, cause)
+    put_fact(resource_id, "NOTICE", returned, need)
 
 
 def on_ride_finished(event):
     payload = event["payload"]
-    resource_id = payload["resourceId"]
-    apply_once(
-        event,
-        "ADD secondsSinceRecharge :seconds, ridesSinceReview :one",
-        {":seconds": {"N": str(payload["durationSeconds"])}, ":one": {"N": "1"}},
+    seconds = {"N": str(payload["durationSeconds"])}
+    put_fact(
+        payload["resourceId"], "RIDE", instant(event), event["eventId"], seconds=seconds
     )
-    # Se evalúa aunque el viaje ya estuviera contado: puede ser el reintento de un aviso que falló.
-    state = read_state(resource_id)
-    percent = battery_percent(state["seconds"])
-    if os.environ.get("ESTIMATE_BATTERY", "true") == "true" and percent <= number(
-        "LOW_BATTERY_PERCENT", "20"
-    ):
-        notify_once(
-            resource_id,
-            state,
-            "LOW_BATTERY",
-            "VehicleBatteryLow",
-            {"resourceId": resource_id, "batteryPercent": percent},
-            event,
-        )
-    if state["rides"] >= number("MAX_RIDES_SINCE_REVIEW", "50"):
-        notify_once(
-            resource_id,
-            state,
-            "EXCESSIVE_USE",
-            "MaintenanceRequired",
-            {"resourceId": resource_id, "reason": "EXCESSIVE_USE"},
-            event,
-        )
+    check_needs(payload["resourceId"], event)
 
 
 def on_incident_reported(event):
@@ -205,14 +192,16 @@ def on_incident_reported(event):
 
 def on_task_finished(event):
     """Recargar pone la batería al 100 %; reparar o revisar pone a cero los usos."""
-    recharged = event["payload"]["taskType"] == "RECHARGE"
-    counter = "secondsSinceRecharge" if recharged else "ridesSinceReview"
-    apply_once(event, f"SET {counter} = :zero", {":zero": {"N": "0"}})
+    payload = event["payload"]
+    kind = "RECHARGE" if payload["taskType"] == "RECHARGE" else "REVIEW"
+    put_fact(payload["resourceId"], kind, instant(event), event["eventId"])
 
 
 def on_returned_to_service(event):
-    """Empieza otro ciclo: si algo sigue mal, el próximo viaje vuelve a avisar."""
-    apply_once(event, "REMOVE notified ADD serviceCycle :one", {":one": {"N": "1"}})
+    """Desde aquí se puede volver a avisar. Puede haber llegado después de un viaje posterior."""
+    resource_id = event["payload"]["resourceId"]
+    put_fact(resource_id, "RETURN", instant(event), event["eventId"])
+    check_needs(resource_id, event)
 
 
 HANDLERS = {

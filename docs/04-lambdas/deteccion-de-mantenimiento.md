@@ -21,9 +21,9 @@ Tres colas SQS, una por productor:
 
 | Cola | Evento | Qué hace |
 |---|---|---|
-| `deteccion-viajes-queue` | `RideFinished` | Suma los segundos y un uso, y comprueba los umbrales |
+| `deteccion-viajes-queue` | `RideFinished` | Apunta el viaje y comprueba los umbrales |
 | `deteccion-incidencias-queue` | `IncidentReported` | Avisa si es avería, vandalismo o bloqueo |
-| `deteccion-mantenimiento-queue` | `MaintenanceTaskFinished` | Recargar pone a cero los segundos; reparar o revisar, los usos |
+| `deteccion-mantenimiento-queue` | `MaintenanceTaskFinished` | Recargar pone a cero los minutos; reparar o revisar, los usos |
 | `deteccion-mantenimiento-queue` | `VehicleReturnedToService` | Permite volver a avisar sobre ese recurso |
 
 Los demás eventos de esas colas se ignoran.
@@ -52,15 +52,21 @@ las bicicletas, porque `RideFinished` no trae el tipo de recurso.
 
 ## Estado
 
-Tabla de DynamoDB `deteccion-mantenimiento`: los contadores de cada recurso y los eventos ya contados, que caducan
-a los 15 días. Es DynamoDB y no PostgreSQL porque solo hay lecturas y sumas por clave, y porque así la Lambda no
-abre conexiones a una base de datos en cada ejecución.
+Tabla de DynamoDB `deteccion-mantenimiento`, con clave `resourceId` y, dentro de cada recurso, un elemento por
+hecho: `RIDE#`, `RECHARGE#`, `REVIEW#`, `RETURN#` o `NOTICE#`, seguido de su fecha. No hay contadores: en cada evento
+se leen los hechos y se calculan los minutos desde la última recarga y los viajes desde la última revisión. Caducan
+al año.
+
+Es DynamoDB y no PostgreSQL porque solo hay lecturas y escrituras por clave, y porque así la Lambda no abre
+conexiones a una base de datos en cada ejecución.
 
 ## Idempotencia y errores
 
-- El contador y el `eventId` se escriben en la misma transacción: un viaje repetido no cuenta dos veces.
-- Se avisa una vez por necesidad hasta que el recurso vuelva al servicio. El `eventId` del aviso se calcula a
-  partir del recurso, la necesidad y el ciclo: si se publica dos veces, Mantenimiento descarta la segunda.
+- **Repetidos:** el mismo evento escribe el mismo elemento. Un viaje repetido no cuenta dos veces.
+- **Desordenados:** SQS no garantiza el orden. Como se compara la fecha del hecho y no la de llegada, una recarga que
+  llega tarde no borra los viajes posteriores. Con contadores sí pasaba.
+- Se avisa una vez por necesidad desde la última vuelta al servicio, y solo si se ha usado después. El `eventId` del
+  aviso sale del recurso, la necesidad y esa vuelta: si se publica dos veces, Mantenimiento descarta la segunda.
 - Si SNS o DynamoDB fallan, solo se reintenta ese mensaje (`ReportBatchItemFailures`). A la tercera, a la DLQ.
 - Una incidencia `MISSING` u `OTHER` no abre orden: no se puede retirar lo que no aparece. La ve una persona.
 

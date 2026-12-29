@@ -1,7 +1,9 @@
 import importlib.util
+import itertools
 import json
 import sys
 import uuid
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -12,62 +14,35 @@ CONTRACTS = Path(__file__).resolve().parents[3] / "contracts" / "events"
 RESOURCE = str(uuid.uuid4())
 
 
-class TransactionCanceled(Exception):
-    def __init__(self, code):
-        super().__init__(code)
-        self.response = {"CancellationReasons": [{"Code": code}, {"Code": "None"}]}
-
-
 class FakeDynamo:
-    """La parte de DynamoDB que usa la Lambda, en memoria."""
-
-    class exceptions:
-        TransactionCanceledException = TransactionCanceled
+    """La parte de DynamoDB que usa la Lambda, en memoria y con páginas pequeñas."""
 
     def __init__(self):
         self.items = {}
-        self.conflict = False
+        self.fail = False
 
-    def transact_write_items(self, TransactItems):
-        if self.conflict:
-            raise TransactionCanceled("TransactionConflict")
-        put, update = TransactItems[0]["Put"], TransactItems[1]["Update"]
-        assert put["ConditionExpression"] == "attribute_not_exists(pk)"
-        if put["Item"]["pk"]["S"] in self.items:
-            raise TransactionCanceled("ConditionalCheckFailed")
-        self.items[put["Item"]["pk"]["S"]] = put["Item"]
-        self.apply(update)
+    def put_item(self, TableName, Item):
+        if self.fail:
+            raise OSError("DynamoDB no responde")
+        self.items[(Item["resourceId"]["S"], Item["sk"]["S"])] = Item
 
-    def update_item(self, **update):
-        self.apply(update)
-
-    def get_item(self, TableName, Key, ConsistentRead):
+    def query(
+        self,
+        TableName,
+        KeyConditionExpression,
+        ExpressionAttributeValues,
+        ConsistentRead,
+        ExclusiveStartKey="",
+    ):
         assert ConsistentRead
-        item = self.items.get(Key["pk"]["S"])
-        return {"Item": dict(item)} if item else {}
+        resource = ExpressionAttributeValues[":resource"]["S"]
+        keys = sorted(k for k in self.items if k[0] == resource)
+        keys = [k for k in keys if k[1] > ExclusiveStartKey]
+        result = {"Items": [self.items[k] for k in keys[:2]]}
+        return result | {"LastEvaluatedKey": keys[1][1]} if len(keys) > 2 else result
 
-    def apply(self, update):
-        item = self.items.setdefault(update["Key"]["pk"]["S"], dict(update["Key"]))
-        values = update["ExpressionAttributeValues"]
-        words = update["UpdateExpression"].replace(",", "").split()
-        while words:
-            action = words.pop(0)
-            while words and words[0] not in {"ADD", "SET", "REMOVE"}:
-                name = words.pop(0)
-                if action == "REMOVE":
-                    item.pop(name, None)
-                    continue
-                if action == "SET":
-                    assert words.pop(0) == "="
-                value = values[words.pop(0)]
-                if action == "SET":
-                    item[name] = value
-                elif "N" in value:
-                    previous = int(item.get(name, {"N": "0"})["N"])
-                    item[name] = {"N": str(previous + int(value["N"]))}
-                else:
-                    previous = item.get(name, {"SS": []})["SS"]
-                    item[name] = {"SS": sorted({*previous, *value["SS"]})}
+    def count(self, kind):
+        return sum(sk.startswith(f"{kind}#") for _, sk in self.items)
 
 
 class FakeSns:
@@ -93,10 +68,15 @@ def aws(monkeypatch):
     return db, bus
 
 
+clock = itertools.count()
+
+
 def message(name, **payload):
-    """El ejemplo del contrato, con otro ``eventId`` y para el recurso de estas pruebas."""
+    """El ejemplo del contrato, con otro ``eventId``, un minuto después del anterior y para este recurso."""
     event = json.loads((CONTRACTS / "examples" / f"{name}.json").read_text("utf-8"))
     event["eventId"] = str(uuid.uuid4())
+    at = datetime(2026, 12, 2, tzinfo=UTC) + timedelta(minutes=next(clock))
+    event["occurredAt"] = at.isoformat().replace("+00:00", "Z")
     event["payload"].update({"resourceId": RESOURCE, **payload})
     return event
 
@@ -157,7 +137,7 @@ def test_a_repeated_ride_counts_once(aws):
 
     assert run(repeated, repeated, repeated) == []
 
-    assert db.items[f"RESOURCE#{RESOURCE}"]["ridesSinceReview"] == {"N": "1"}
+    assert db.count("RIDE") == 1
     assert bus.events == []
 
 
@@ -235,13 +215,67 @@ def test_a_failed_warning_is_retried_without_counting_the_ride_twice(aws):
     assert run(event) == []
 
     assert len(bus.events) == 1
-    assert db.items[f"RESOURCE#{RESOURCE}"]["ridesSinceReview"] == {"N": "1"}
+    assert db.count("RIDE") == 1
 
 
-def test_a_transaction_conflict_is_retried(aws):
+def test_a_database_failure_is_retried(aws):
     db, _ = aws
-    db.conflict = True
+    db.fail = True
     assert run(ride(1)) == [{"itemIdentifier": "m0"}]
+
+
+def test_the_order_of_arrival_does_not_matter(aws):
+    """SQS no garantiza el orden: una recarga que llega tarde no borra los viajes posteriores."""
+    _, bus = aws
+    before = ride(50)
+    recharge = message("MaintenanceTaskFinished", taskType="RECHARGE")
+    back = message("VehicleReturnedToService")
+    after = ride(55)
+
+    run(before, back)
+    run(recharge, after)
+    assert bus.events == []
+    run(ride(30))
+
+    assert [e["payload"]["batteryPercent"] for e in bus.events] == [15]
+
+
+def test_a_ride_from_the_previous_cycle_does_not_warn_again(aws):
+    _, bus = aws
+    old = ride(90)
+    run(old)
+    run(
+        message("MaintenanceTaskFinished", taskType="REPAIR"),
+        message("VehicleReturnedToService"),
+    )
+
+    run(old)
+
+    assert len(bus.events) == 1
+
+
+def test_a_slow_warning_does_not_silence_the_next_cycle(aws):
+    """Mientras se publica el aviso, otra ejecución procesa la recarga y la vuelta al servicio."""
+    _, bus = aws
+    publish = bus.publish
+    pending = [
+        message("MaintenanceTaskFinished", taskType="RECHARGE"),
+        message("VehicleReturnedToService"),
+    ]
+    first = ride(90)
+    first["occurredAt"] = "2026-12-01T00:00:00Z"
+
+    def slow_publish(**kwargs):
+        publish(**kwargs)
+        while pending:
+            assert run(pending.pop(0)) == []
+
+    bus.publish = slow_publish
+    run(first)
+    run(ride(85))
+
+    assert [e["eventType"] for e in bus.events] == ["VehicleBatteryLow"] * 2
+    assert bus.events[0]["eventId"] != bus.events[1]["eventId"]
 
 
 def test_only_the_wrong_messages_are_retried(aws):

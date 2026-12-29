@@ -22,14 +22,20 @@ module "deteccion" {
   visibility_timeout_seconds = 6 * local.detection_timeout
 }
 
-# Uso acumulado de cada recurso y eventos ya contados. Estos últimos caducan solos.
+# Lo que le ha pasado a cada recurso (viajes, tareas y vueltas), por orden de fecha. Caduca solo.
 resource "aws_dynamodb_table" "detection_state" {
   name         = "deteccion-mantenimiento"
   billing_mode = "PAY_PER_REQUEST"
-  hash_key     = "pk"
+  hash_key     = "resourceId"
+  range_key    = "sk"
 
   attribute {
-    name = "pk"
+    name = "resourceId"
+    type = "S"
+  }
+
+  attribute {
+    name = "sk"
     type = "S"
   }
 
@@ -58,6 +64,12 @@ resource "aws_iam_role" "detection_lambda" {
   })
 }
 
+# Escribir en CloudWatch Logs. LocalStack no lo exige; AWS sí.
+resource "aws_iam_role_policy_attachment" "detection_lambda_logs" {
+  role       = aws_iam_role.detection_lambda.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
 resource "aws_iam_role_policy" "detection_lambda" {
   name = "detect-maintenance"
   role = aws_iam_role.detection_lambda.id
@@ -67,7 +79,7 @@ resource "aws_iam_role_policy" "detection_lambda" {
     Statement = [
       {
         Effect   = "Allow"
-        Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"]
+        Action   = ["dynamodb:PutItem", "dynamodb:Query"]
         Resource = aws_dynamodb_table.detection_state.arn
       },
       {

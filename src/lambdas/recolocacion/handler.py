@@ -123,7 +123,14 @@ def find_hotspots(rows, min_available, min_demand, target):
 
 
 def publish(window, hotspot):
-    key = f"{window['windowStart']}:{hotspot['zoneId']}:{hotspot['resourceType']}"
+    key = ":".join(
+        (
+            window["windowStart"],
+            window["windowEnd"],
+            hotspot["zoneId"],
+            hotspot["resourceType"],
+        )
+    )
     event = {
         "eventId": str(uuid.uuid5(NAMESPACE, key)),
         "eventType": "DemandHotspotDetected",

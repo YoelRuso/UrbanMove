@@ -136,6 +136,15 @@ def test_recalculating_the_same_window_repeats_the_event_id(aws):
     assert bus.events[0] == bus.events[1]
 
 
+def test_another_window_with_the_same_start_is_another_event(aws):
+    lake, bus = aws
+    mart = json.loads(SAMPLE.read_text("utf-8"))
+    run(lake, mart)
+    run(lake, mart | {"windowEnd": "2026-12-02T10:00:00Z"})
+
+    assert bus.events[0]["eventId"] != bus.events[1]["eventId"]
+
+
 @pytest.mark.parametrize(
     "body",
     [

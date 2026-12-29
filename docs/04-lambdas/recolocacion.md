@@ -38,6 +38,8 @@ Sergio**, que es quien lo construye ([data-marts.md](../05-datos/data-marts.md))
 
 - `demand`: intentos de reserva y viajes iniciados en la zona durante la ventana.
 - `available`: recursos disponibles en la zona al final de la ventana.
+- **Un fichero nuevo por ventana**, sin sobrescribir: si se reescribe antes de que la Lambda lo lea, se pierde la
+  ventana anterior.
 - Una fila por zona y tipo, con todas las zonas: sin las que tienen exceso no hay de dónde mover.
 
 Mientras no exista, se prueba con `src/lambdas/recolocacion/dev/demanda_ejemplo.json`.
@@ -61,7 +63,7 @@ el aviso sale igual, pero no se crea orden.
 
 ## Idempotencia y errores
 
-- El `eventId` se calcula con la ventana, la zona y el tipo: recalcular el data mart no repite órdenes.
+- El `eventId` se calcula con el inicio y el fin de la ventana, la zona y el tipo: recalcular el data mart no repite órdenes.
 - En ventanas seguidas, el servicio no abre otra orden mientras haya una activa para esa zona y tipo.
 - Un data mart con otro formato se registra como `ERROR` y no se reintenta, porque no va a cambiar.
 - Si S3 o SNS fallan, AWS reintenta dos veces y deja el aviso en `lambda-recolocacion-dlq`.
