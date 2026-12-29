@@ -29,16 +29,22 @@ sistema faltan cambios en Disponibilidad y el data mart de demanda.
 
 Un pull request por pieza, todos hacia `develop` y con *squash*:
 
-1. `feat/contratos-operaciones`: primero, porque los demás usan sus esquemas.
-2. En cualquier orden: `feat/identidad`, `feat/adquisiciones`, `feat/mantenimiento`, `feat/recolocacion`,
-   `feat/incidencias`, `feat/lambdas-operaciones` y `feat/app-mantenimiento`.
-3. `feat/entorno-operaciones`: el último, porque arranca todo lo anterior.
+1. [#34](https://github.com/YoelRuso/UrbanMove/pull/34) `feat/contratos-operaciones`: primero, porque los demás usan sus esquemas.
+2. En cualquier orden:
+   - [#35](https://github.com/YoelRuso/UrbanMove/pull/35) `feat/identidad`
+   - [#36](https://github.com/YoelRuso/UrbanMove/pull/36) `feat/adquisiciones`
+   - [#37](https://github.com/YoelRuso/UrbanMove/pull/37) `feat/mantenimiento`
+   - [#38](https://github.com/YoelRuso/UrbanMove/pull/38) `feat/recolocacion`
+   - [#39](https://github.com/YoelRuso/UrbanMove/pull/39) `feat/incidencias`
+   - [#40](https://github.com/YoelRuso/UrbanMove/pull/40) `feat/lambdas-operaciones`
+   - [#41](https://github.com/YoelRuso/UrbanMove/pull/41) `feat/app-mantenimiento`
+3. [#42](https://github.com/YoelRuso/UrbanMove/pull/42) `feat/entorno-operaciones`: el último, porque arranca todo lo anterior.
 
 Simulado en local en ese orden: no hay conflictos.
 
 ## Qué se ha comprobado
 
-- Todas las pruebas y el análisis estático de cada servicio, Lambda y app.
+- Todas las pruebas y el análisis estático de cada servicio, Lambda y app, en local y en el CI de GitHub.
 - La [demostración local](../07-devops/probar-operaciones-en-local.md) completa: permisos, compra, avería, batería baja y
   recolocación, con las colas de errores vacías al terminar.
 - Con Mantenimiento parado, una avería esperó en la cola y su orden se abrió sola al volver.
@@ -96,7 +102,6 @@ El detalle está en [propuesta-operaciones.md](propuesta-operaciones.md).
 ## Sin comprobar
 
 - Nada se ha desplegado en AWS. LocalStack no comprueba los permisos de IAM como AWS.
-- El CI no se ha ejecutado en GitHub.
 - No se ha probado junto a Reservas, Viajes y Disponibilidad: los viajes se simulan publicando su evento.
 
 ## Preguntas probables en la defensa
