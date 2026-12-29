@@ -1,7 +1,9 @@
 package com.urbanmove.maintenance.adapter.out.outbox;
 
+import com.urbanmove.maintenance.config.CorrelationId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -62,7 +64,8 @@ public class OutboxRelay {
     public int relayPending() {
         Integer published = tx.execute(status -> {
             List<Pending> pending = jdbc.sql("""
-                            SELECT id, type, envelope::text AS envelope
+                            SELECT id, type, envelope::text AS envelope,
+                                   envelope ->> 'correlationId' AS correlation_id
                               FROM outbox
                              WHERE published_at IS NULL
                              ORDER BY occurred_at, id
@@ -71,14 +74,18 @@ public class OutboxRelay {
                             """)
                     .param("limit", batchSize)
                     .query((rs, row) -> new Pending(rs.getObject("id", UUID.class), rs.getString("type"),
-                            rs.getString("envelope")))
+                            rs.getString("envelope"), rs.getString("correlation_id")))
                     .list();
             int count = 0;
             for (Pending event : pending) {
-                try {
+                // Con la correlación de la petición que lo originó, para seguir el caso entre servicios.
+                try (var ignored = MDC.putCloseable(CorrelationId.MDC_KEY, event.correlationId())) {
                     bus.publish(event.type(), event.envelope());
+                    LOG.info("Published {} {}", event.type(), event.id());
                 } catch (RuntimeException e) {
-                    LOG.warn("Could not publish {} {}, will retry: {}", event.type(), event.id(), e.getMessage());
+                    // Al llegar aquí el MDC ya está limpio.
+                    LOG.warn("Could not publish {} {} of {}, will retry: {}", event.type(), event.id(),
+                            event.correlationId(), e.getMessage());
                     break;
                 }
                 jdbc.sql("UPDATE outbox SET published_at = :now WHERE id = :id")
@@ -89,13 +96,9 @@ public class OutboxRelay {
             }
             return count;
         });
-        int total = published == null ? 0 : published;
-        if (total > 0) {
-            LOG.info("Published {} outbox events", total);
-        }
-        return total;
+        return published == null ? 0 : published;
     }
 
-    private record Pending(UUID id, String type, String envelope) {
+    private record Pending(UUID id, String type, String envelope, String correlationId) {
     }
 }
