@@ -31,6 +31,14 @@ updates:
       pip:
         patterns: ["*"]
 
+  - package-ecosystem: npm
+    directories: ["/src/apps/*"]
+    target-branch: develop
+    schedule: {interval: weekly, day: monday}
+    groups:
+      npm:
+        update-types: [minor, patch]
+
   - package-ecosystem: terraform
     directories: ["/src/infra/*"]
     target-branch: develop
