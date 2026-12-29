@@ -45,7 +45,7 @@ el `resourceId` como desempate para que la paginación sea estable.
 
 - Paginación, correlación (`X-Correlation-Id`), logs en JSON y errores `problem+json` con `code` y
   `correlationId`, igual que en [Reservas](reservas.md#4-api).
-- **Autenticación.** Valida el JWT de Identidad y admite el perfil local de cabeceras, igual que
+- **Autenticación y CORS.** Valida el JWT de Identidad y admite el perfil local de cabeceras, igual que
   [Reservas](reservas.md#4-api).
 
 ## 5. Eventos que publica

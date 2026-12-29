@@ -63,4 +63,20 @@ class TokenAuthenticationTest {
         assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
         verifyNoInteractions(useCases);
     }
+
+    @Test
+    void theAppsCanCallFromTheBrowser() {
+        var preflight = mvc.options().uri(PATH).header("Origin", "http://localhost:5173")
+                .header("Access-Control-Request-Method", "POST")
+                .header("Access-Control-Request-Headers", "authorization,content-type,idempotency-key").exchange();
+        assertThat(preflight).hasStatusOk().hasHeader("Access-Control-Allow-Origin", "http://localhost:5173");
+
+        // También en los errores: si no, el navegador oculta a la app que el token ha caducado.
+        var expired = mvc.get().uri(PATH).header("Origin", "http://localhost:5173").exchange();
+        assertThat(expired).hasStatus(401).hasHeader("Access-Control-Allow-Origin", "http://localhost:5173");
+
+        var other = mvc.options().uri(PATH).header("Origin", "https://example.org")
+                .header("Access-Control-Request-Method", "POST").exchange();
+        assertThat(other).hasStatus(403);
+    }
 }

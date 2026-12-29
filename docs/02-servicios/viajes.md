@@ -51,7 +51,7 @@ contrato deja al servicio:
   en dos viajes (409 `RESERVATION_NOT_ACTIVE`), aunque Reservas aún no la haya marcado como `USED`.
 - Finalizar solo lo puede el dueño. Un viaje terminado da 409 `INVALID_STATE` sin llamar a Zonas. Una zona
   que no existe o sin `parkingAllowed` da 400 `ZONE_NOT_ALLOWED`.
-- **Autenticación.** Valida el JWT de Identidad y admite el perfil local de cabeceras, igual que
+- **Autenticación y CORS.** Valida el JWT de Identidad y admite el perfil local de cabeceras, igual que
   [Reservas](reservas.md#4-api).
 - Consultar: el dueño o `ADMIN`. Listar: `USER` ve los suyos y `ADMIN`, todos, del más reciente al más
   antiguo.

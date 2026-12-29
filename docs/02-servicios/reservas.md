@@ -59,6 +59,8 @@ expiración procesa como máximo 100 reservas por llamada.
   renueva cada 5 minutos; si Identidad cae, se sigue usando la última. Responde 503
   `IDENTITY_UNREACHABLE` si no tiene ninguna y no puede leerla. Está en `AuthConfig` y `RequesterResolver`, igual en
   los cuatro servicios de Joel.
+- **CORS.** Admite los orígenes de `CORS_ALLOWED_ORIGINS`; por defecto, las apps en local
+  (`localhost:5173` a `5175`). `/internal/**` no lo admite.
 - **Perfil local.** Con `urbanmove.auth.dev-headers=true` acepta `X-User-Id` y `X-Roles` cuando no llega
   token. Por defecto está a `false`.
 - Los tests validan las respuestas contra el OpenAPI y los eventos contra sus JSON Schema
