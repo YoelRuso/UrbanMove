@@ -168,9 +168,10 @@ class MaintenanceFlowIntegrationTest {
     void repeatingTheKeyReturnsTheOriginalOrder() {
         String request = openRequest(UUID.randomUUID());
         MvcTestResult first = post(PATH, request, worker(), "same");
+        post(PATH + "/" + JsonPath.read(body(first), "$.id") + "/withdraw", "");
 
         assertThat(body(post(PATH, request, worker(), "same"))).isEqualTo(body(first));
-        assertThat(outboxTypes()).hasSize(1);
+        assertThat(outboxTypes()).containsExactly("MaintenanceOrderCreated", "VehicleWithdrawnForMaintenance");
     }
 
     @Test

@@ -52,6 +52,12 @@ public record MaintenanceOrder(UUID id, UUID resourceId, MaintenanceType type, M
                 Optional.empty(), Optional.empty(), now, Optional.empty(), Optional.empty(), List.of(), 0);
     }
 
+    /** Como estaba al crearla: repetir la petición de alta devuelve esto aunque la orden haya avanzado. */
+    public MaintenanceOrder asCreated() {
+        return new MaintenanceOrder(id, resourceId, type, reason, MaintenanceStatus.OPEN, Optional.empty(),
+                Optional.empty(), createdAt, Optional.empty(), Optional.empty(), List.of(), 0);
+    }
+
     /** Asigna o reasigna la orden mientras esté activa. */
     public MaintenanceOrder assign(UserId worker) {
         if (status != MaintenanceStatus.OPEN && status != MaintenanceStatus.IN_PROGRESS) {

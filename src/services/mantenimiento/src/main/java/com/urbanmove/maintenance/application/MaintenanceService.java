@@ -59,7 +59,7 @@ public class MaintenanceService implements MaintenanceUseCases, MaintenanceNeedH
         requireOperator(requester);
         Optional<UUID> previous = idempotencyKeys.find(requester.userId(), idempotencyKey);
         if (previous.isPresent()) {
-            return find(previous.get());
+            return find(previous.get()).asCreated();
         }
         MaintenanceOrder order = MaintenanceOrder.open(resourceId, type, MaintenanceReason.MANUAL, clock.instant());
         if (!idempotencyKeys.save(requester.userId(), idempotencyKey, order.id())) {
