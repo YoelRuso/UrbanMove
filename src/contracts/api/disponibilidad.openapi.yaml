@@ -45,7 +45,9 @@ paths:
       tags: [availability]
       operationId: getResourceAvailability
       summary: Consultar si un recurso es reservable
-      description: Roles USER y SYSTEM. Lo llaman Reservas antes de reservar y Viajes antes de iniciar sin reserva.
+      description: >-
+        Roles USER, MAINTENANCE, ADMIN y SYSTEM. Lo llaman Reservas antes de reservar y Viajes antes de iniciar sin
+        reserva. Órdenes de mantenimiento lo necesita antes de retirar un vehículo.
       parameters:
         - name: resourceId
           in: path

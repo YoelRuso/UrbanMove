@@ -36,7 +36,7 @@ No tiene escrituras: el estado del recurso cambia solo por eventos.
 | Método y ruta | Quién | Respuesta |
 |---|---|---|
 | `GET /api/v1/availability?zoneId=&type=&page=&size=` | `USER` | 200 con una página de `resourceId`, `type` y `zoneId` de los recursos reservables |
-| `GET /api/v1/availability/{resourceId}` | `USER`, `SYSTEM` | 200 con `resourceId`, `reservable`, `state` y `zoneId`. 404 si no existe |
+| `GET /api/v1/availability/{resourceId}` | `USER`, `MAINTENANCE`, `ADMIN`, `SYSTEM` | 200 con `resourceId`, `reservable`, `state` y `zoneId`. 404 si no existe |
 
 ## Inventario
 

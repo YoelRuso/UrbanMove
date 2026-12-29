@@ -35,8 +35,9 @@ Solo lectura: listar los recursos reservables por zona y tipo, y consultar un re
 [apis-de-servicios.md](apis-de-servicios.md#disponibilidad). El estado cambia solo por eventos.
 
 Estado de la implementación: están los dos endpoints y cumplen el
-[OpenAPI](../../src/contracts/api/disponibilidad.openapi.yaml). Listar exige el rol `USER` y consultar
-un recurso `USER` o `SYSTEM`; si no, 403 `FORBIDDEN`. Un recurso que no existe da 404
+[OpenAPI](../../src/contracts/api/disponibilidad.openapi.yaml). Listar exige el rol `USER`; consultar
+un recurso, cualquiera de los cuatro roles, porque también lo necesita Mantenimiento para no retirar un
+vehículo en uso. Si no, 403 `FORBIDDEN`. Un recurso que no existe da 404
 `RESOURCE_NOT_FOUND`. El listado se ordena por `resourceId` para que la paginación sea estable.
 
 - Paginación, correlación (`X-Correlation-Id`), logs en JSON y errores `problem+json` con `code` y
