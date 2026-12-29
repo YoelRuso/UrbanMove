@@ -21,6 +21,10 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -189,6 +193,25 @@ class AuthApiIntegrationTest {
 
         assertThat(setRoles(userId, admin, "[\"MAINTENANCE\"]")).hasStatus(204);
         assertThat(decoder.decode(login(email)).getClaimAsStringList("roles")).containsExactly("MAINTENANCE");
+    }
+
+    @Test
+    void simultaneousRoleChangesDoNotAddUp() throws Exception {
+        String admin = adminToken();
+        String email = uniqueEmail();
+        String userId = register(email);
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            for (int round = 0; round < 10; round++) {
+                setRoles(userId, admin, "[\"USER\"]");
+                List<Callable<Integer>> changes = List.of(
+                        () -> setRoles(userId, admin, "[\"USER\",\"ADMIN\"]").getResponse().getStatus(),
+                        () -> setRoles(userId, admin, "[\"USER\",\"MAINTENANCE\"]").getResponse().getStatus());
+                for (Future<Integer> status : executor.invokeAll(changes)) {
+                    assertThat(status.get()).isEqualTo(204);
+                }
+                assertThat(decoder.decode(login(email)).getClaimAsStringList("roles")).hasSize(2);
+            }
+        }
     }
 
     @Test

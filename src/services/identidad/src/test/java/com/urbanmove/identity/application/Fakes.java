@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /** Dobles de prueba en memoria: permiten probar los casos de uso sin Spring ni base de datos. */
 final class Fakes {
@@ -32,6 +33,11 @@ final class Fakes {
             }
             store.put(account.id(), account);
             return account;
+        }
+
+        @Override
+        public boolean update(UUID id, UnaryOperator<UserAccount> change) {
+            return store.computeIfPresent(id, (key, account) -> change.apply(account)) != null;
         }
 
         @Override

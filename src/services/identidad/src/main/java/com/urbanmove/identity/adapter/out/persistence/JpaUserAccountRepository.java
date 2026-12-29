@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /** Adaptador de salida: implementa el puerto del dominio con JPA y traduce entidad ↔ dominio. */
 @Repository
@@ -30,6 +31,13 @@ class JpaUserAccountRepository implements UserAccountRepository {
             // La restricción UNIQUE de email es la defensa definitiva frente a altas simultáneas.
             throw new EmailAlreadyRegisteredException();
         }
+    }
+
+    @Override
+    public boolean update(UUID id, UnaryOperator<UserAccount> change) {
+        Optional<User> locked = jpa.findLockedById(id);
+        locked.ifPresent(user -> jpa.saveAndFlush(toEntity(change.apply(toDomain(user)))));
+        return locked.isPresent();
     }
 
     @Override

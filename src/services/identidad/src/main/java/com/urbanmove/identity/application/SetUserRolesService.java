@@ -3,7 +3,6 @@ package com.urbanmove.identity.application;
 import com.urbanmove.identity.application.port.in.SetUserRolesUseCase;
 import com.urbanmove.identity.application.port.out.UserAccountRepository;
 import com.urbanmove.identity.domain.Role;
-import com.urbanmove.identity.domain.UserAccount;
 import com.urbanmove.identity.domain.UserNotFoundException;
 
 import java.util.Set;
@@ -20,7 +19,8 @@ public class SetUserRolesService implements SetUserRolesUseCase {
 
     @Override
     public void setRoles(UUID userId, Set<Role> roles) {
-        UserAccount account = accounts.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
-        accounts.save(account.withRoles(roles));
+        if (!accounts.update(userId, account -> account.withRoles(roles))) {
+            throw new UserNotFoundException(userId);
+        }
     }
 }
