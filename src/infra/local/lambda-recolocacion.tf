@@ -97,8 +97,9 @@ resource "aws_s3_bucket_notification" "datalake" {
   lambda_function {
     lambda_function_arn = aws_lambda_function.relocation.arn
     events              = ["s3:ObjectCreated:*"]
-    filter_prefix       = local.demand_mart_prefix
-    filter_suffix       = ".json"
+    # S3 compara el filtro con la clave codificada como URL: con un "=" sin codificar nunca coincide.
+    filter_prefix = replace(local.demand_mart_prefix, "=", "%3D")
+    filter_suffix = ".json"
   }
 
   depends_on = [aws_lambda_permission.datalake_invokes_relocation]

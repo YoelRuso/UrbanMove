@@ -18,7 +18,8 @@ Propone mover recursos desde zonas con exceso a zonas con déficit. La orden la 
 ## Disparador
 
 Escribir un `.json` en `curated/domain=demand/` del bucket `urbanmove-datalake`. Así se ejecuta justo cuando hay
-datos nuevos y quien construye el data mart no necesita conocerla.
+datos nuevos y quien construye el data mart no necesita conocerla. En el filtro de S3 el `=` se escribe `%3D`:
+sin codificar no coincide nunca y la Lambda no se ejecuta, sin dar error.
 
 ## Entrada
 
