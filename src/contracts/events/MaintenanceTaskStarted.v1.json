@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/MaintenanceTaskStarted.v1.json",
+  "title": "MaintenanceTaskStarted v1",
+  "description": "Empieza una recarga, una reparación o una revisión de un recurso retirado. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "MaintenanceTaskStarted"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "maintenanceOrderId",
+        "resourceId",
+        "taskType"
+      ],
+      "properties": {
+        "maintenanceOrderId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Orden de mantenimiento."
+        },
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Recurso."
+        },
+        "taskType": {
+          "type": "string",
+          "enum": [
+            "RECHARGE",
+            "REPAIR",
+            "INSPECTION"
+          ]
+        }
+      }
+    }
+  }
+}

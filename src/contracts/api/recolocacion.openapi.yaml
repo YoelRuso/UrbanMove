@@ -1,0 +1,315 @@
+openapi: 3.1.0
+info:
+  title: UrbanMove · Órdenes de recolocación
+  version: 1.0.0
+  description: >-
+    Movimiento de recursos desde zonas con exceso a zonas con déficit. Las órdenes nacen de DemandHotspotDetected o a mano. Hay como mucho una orden activa por zona de destino y tipo de recurso. Diseñado por el responsable del servicio: ver docs/02-servicios/ordenes-de-recolocacion.md.
+security:
+  - bearerAuth: []
+tags:
+  - name: relocation-orders
+paths:
+  /api/v1/relocation-orders:
+    post:
+      tags: [relocation-orders]
+      operationId: createRelocationOrder
+      summary: Crear una orden a mano
+      description: >-
+        Roles MAINTENANCE y ADMIN. 400 SAME_ZONE si origen y destino coinciden y 409 ACTIVE_ORDER_EXISTS si ya hay una activa para ese destino y tipo.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateOrderRequest'}
+      responses:
+        '201':
+          description: Creado.
+          headers:
+            Location: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RelocationOrder'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+    get:
+      tags: [relocation-orders]
+      operationId: listRelocationOrders
+      summary: Listar órdenes
+      description: >-
+        Roles MAINTENANCE y ADMIN. De la más reciente a la más antigua.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: {$ref: '#/components/schemas/RelocationStatus'}
+        - name: toZoneId
+          in: query
+          required: false
+          schema: {type: string, format: uuid}
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RelocationOrderPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/relocation-orders/{id}:
+    get:
+      tags: [relocation-orders]
+      operationId: getRelocationOrder
+      summary: Consultar una orden
+      description: >-
+        Roles MAINTENANCE y ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RelocationOrder'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/relocation-orders/{id}/assign:
+    post:
+      tags: [relocation-orders]
+      operationId: assignRelocationOrder
+      summary: Asignar la orden
+      description: >-
+        Roles MAINTENANCE y ADMIN. De OPEN a ASSIGNED, o reasignar si ya estaba ASSIGNED. Sin assigneeId se asigna a quien hace la petición.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AssignRequest'}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RelocationOrder'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/relocation-orders/{id}/start:
+    post:
+      tags: [relocation-orders]
+      operationId: startRelocationOrder
+      summary: Empezar el traslado
+      description: >-
+        Roles MAINTENANCE y ADMIN. De ASSIGNED a IN_PROGRESS.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RelocationOrder'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/relocation-orders/{id}/complete:
+    post:
+      tags: [relocation-orders]
+      operationId: completeRelocationOrder
+      summary: Completar el traslado
+      description: >-
+        Roles MAINTENANCE y ADMIN. De IN_PROGRESS a COMPLETED con los recursos movidos de verdad: al menos uno, sin repetir y no más que quantity (400 INVALID_MOVED_RESOURCES). Publica RelocationOrderCompleted y un VehicleRelocated por recurso.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CompleteRequest'}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RelocationOrder'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/relocation-orders/{id}/cancel:
+    post:
+      tags: [relocation-orders]
+      operationId: cancelRelocationOrder
+      summary: Cancelar la orden
+      description: >-
+        Roles MAINTENANCE y ADMIN. Desde OPEN o ASSIGNED.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RelocationOrder'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT de Identidad (RS256) con sub, roles, iss y exp. Ver ADR 0004.
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: La misma clave del mismo usuario devuelve la respuesta original.
+      schema: {type: string, minLength: 1, maxLength: 200}
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Si falta, la genera el primer servicio que recibe la petición.
+      schema: {type: string, format: uuid}
+    Page:
+      name: page
+      in: query
+      required: false
+      schema: {type: integer, minimum: 0, default: 0}
+    Size:
+      name: size
+      in: query
+      required: false
+      schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+  schemas:
+    ResourceType:
+      type: string
+      enum: [BIKE, SCOOTER]
+    RelocationStatus:
+      type: string
+      enum: [OPEN, ASSIGNED, IN_PROGRESS, COMPLETED, CANCELLED]
+    RelocationOrigin:
+      type: string
+      description: Si la orden nació de DemandHotspotDetected o la creó una persona.
+      enum: [DEMAND, MANUAL]
+    CreateOrderRequest:
+      type: object
+      required: [fromZoneId, toZoneId, resourceType, quantity]
+      properties:
+        fromZoneId: {type: string, format: uuid}
+        toZoneId: {type: string, format: uuid}
+        resourceType: {$ref: '#/components/schemas/ResourceType'}
+        quantity: {type: integer, minimum: 1, maximum: 50}
+    AssignRequest:
+      type: object
+      properties:
+        assigneeId: {type: string, format: uuid}
+    CompleteRequest:
+      type: object
+      required: [resourceIds]
+      properties:
+        resourceIds: {type: array, minItems: 1, items: {type: string, format: uuid}}
+    RelocationOrder:
+      type: object
+      required: [id, fromZoneId, toZoneId, resourceType, quantity, status, origin, assigneeId, movedResourceIds, createdAt, startedAt, closedAt]
+      properties:
+        id: {type: string, format: uuid}
+        fromZoneId: {type: string, format: uuid}
+        toZoneId: {type: string, format: uuid}
+        resourceType: {$ref: '#/components/schemas/ResourceType'}
+        quantity: {type: integer, minimum: 1}
+        status: {$ref: '#/components/schemas/RelocationStatus'}
+        origin: {$ref: '#/components/schemas/RelocationOrigin'}
+        assigneeId: {type: [string, 'null'], format: uuid}
+        movedResourceIds: {type: array, items: {type: string, format: uuid}}
+        createdAt: {type: string, format: date-time}
+        startedAt: {type: [string, 'null'], format: date-time}
+        closedAt: {type: [string, 'null'], format: date-time}
+    RelocationOrderPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/RelocationOrder'}
+        page: {type: integer, minimum: 0}
+        size: {type: integer, minimum: 1}
+        total: {type: integer, minimum: 0}
+    Problem:
+      type: object
+      description: application/problem+json (RFC 9457) con los campos extra code y correlationId.
+      required: [status, code]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        code: {type: string, description: Código de error en MAYUSCULAS_CON_GUION_BAJO.}
+        correlationId: {type: string, format: uuid}
+  responses:
+    BadRequest:
+      description: Validación fallida.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unauthorized:
+      description: Sin token o token no válido.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Forbidden:
+      description: Sin permiso para esta operación.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotFound:
+      description: No existe.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Conflict:
+      description: Conflicto o estado no válido. El campo code dice cuál.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unavailable:
+      description: Una dependencia no responde, por ejemplo Identidad al pedir su clave pública. Se puede reintentar.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}

@@ -86,6 +86,12 @@ El viaje se representa con `id`, `userId`, `resourceId`, `reservationId`, `statu
 | `GET /api/v1/rides/{id}` | `USER` dueño, `ADMIN` | 200. 403 si es de otro usuario. 404 si no existe |
 | `GET /api/v1/rides?status=&page=&size=` | `USER` (solo los suyos), `ADMIN` | 200 con una página |
 
+## Servicios de operaciones
+
+Los diseña su responsable y no los llama ningún otro servicio, solo la app de mantenimiento. Endpoints en sus
+fichas: [Adquisiciones](adquisiciones.md), [Mantenimiento](ordenes-de-mantenimiento.md),
+[Recolocación](ordenes-de-recolocacion.md) e [Incidencias](incidencias.md).
+
 ## Llamadas síncronas entre servicios
 
 | Desde | Hacia | Para qué | Si falla |

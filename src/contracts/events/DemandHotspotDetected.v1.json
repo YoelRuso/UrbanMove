@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://urbanmove.example/contracts/events/DemandHotspotDetected.v1.json",
   "title": "DemandHotspotDetected v1",
-  "description": "Zona con demanda superior a la disponibilidad. El productor (analítica o la Lambda de recolocación) sigue por decidir. Los consumidores ignoran los campos que no conocen.",
+  "description": "Zona con demanda superior a la disponibilidad, con la propuesta de recolocación si hay una zona con exceso. Lo publica la Lambda de recolocación. Los consumidores ignoran los campos que no conocen.",
   "allOf": [
     {
       "$ref": "envelope.v1.json"
@@ -47,6 +47,24 @@
         "available": {
           "type": "integer",
           "minimum": 0
+        },
+        "resourceType": {
+          "type": "string",
+          "enum": [
+            "BIKE",
+            "SCOOTER"
+          ],
+          "description": "Tipo de recurso con déficit."
+        },
+        "suggestedFromZoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona con exceso de la que mover recursos. Falta si ninguna tiene."
+        },
+        "suggestedQuantity": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Cuántos recursos mover. Va siempre con suggestedFromZoneId."
         }
       }
     }
