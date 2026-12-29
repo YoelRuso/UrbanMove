@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { TEST_USERS, type User } from './api/identity'
+import { useSession } from './hooks/useSession'
 import { ActivityScreen } from './screens/ActivityScreen'
 import { ReservationScreen } from './screens/ReservationScreen'
 import { ResourcesScreen } from './screens/ResourcesScreen'
 import { RideScreen } from './screens/RideScreen'
+import { SignInScreen } from './screens/SignInScreen'
 
 const TABS = {
   resources: 'Vehículos',
@@ -15,37 +16,29 @@ const TABS = {
 type Tab = keyof typeof TABS
 
 export function App() {
-  const [user, setUser] = useState<User>()
+  const { user, expiredEmail, enter, leave } = useSession()
   const [tab, setTab] = useState<Tab>('resources')
 
   if (!user) {
     return (
-      <main>
-        <h1>UrbanMove</h1>
-        <p>Elige un usuario de prueba. El inicio de sesión llegará con el servicio de Identidad.</p>
-        <div className="actions">
-          {TEST_USERS.map((candidate) => (
-            <button key={candidate.id} onClick={() => setUser(candidate)}>
-              Entrar como {candidate.name}
-            </button>
-          ))}
-        </div>
-      </main>
+      <SignInScreen
+        expiredEmail={expiredEmail}
+        onSignedIn={(next) => {
+          // Quien vuelve tras caducar su sesión sigue donde estaba.
+          if (next.email !== expiredEmail) setTab('resources')
+          enter(next)
+        }}
+      />
     )
-  }
-
-  function leave() {
-    setUser(undefined)
-    setTab('resources')
   }
 
   return (
     <main>
       <header>
         <h1>UrbanMove</h1>
-        <span>{user.name}</span>
+        <span>{user.email}</span>
         <button className="secondary" onClick={leave}>
-          Cambiar de usuario
+          Cerrar sesión
         </button>
       </header>
       <nav>

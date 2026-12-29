@@ -1,5 +1,8 @@
 import { identityHeaders, type User } from './identity'
 
+/** Evento de `window` que avisa de que un servicio ha rechazado el token. `detail` es ese token. */
+export const TOKEN_REJECTED = 'urbanmove:token-rejected'
+
 /** Error de una llamada. `status` 0 significa que no hubo respuesta. */
 export class ApiError extends Error {
   readonly status: number
@@ -18,9 +21,14 @@ export interface RequestOptions {
   idempotencyKey?: string
 }
 
-export async function request<T>(user: User, path: string, options: RequestOptions = {}): Promise<T> {
+/** `user` solo falta en las llamadas públicas de Identidad: registrarse e iniciar sesión. */
+export async function request<T>(
+  user: User | undefined,
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
   const headers: Record<string, string> = {
-    ...identityHeaders(user),
+    ...(user && identityHeaders(user)),
     'X-Correlation-Id': crypto.randomUUID(),
   }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
@@ -37,6 +45,9 @@ export async function request<T>(user: User, path: string, options: RequestOptio
     throw new ApiError(0)
   }
   if (!response.ok) {
+    if (user && response.status === 401) {
+      window.dispatchEvent(new CustomEvent(TOKEN_REJECTED, { detail: user.token }))
+    }
     // Los errores de los servicios son application/problem+json; los del proxy no traen cuerpo.
     const problem = await response.json().catch(() => null)
     throw new ApiError(response.status, problem?.code)
