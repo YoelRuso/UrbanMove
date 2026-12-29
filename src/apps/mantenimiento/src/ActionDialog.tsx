@@ -14,7 +14,7 @@ export function ActionDialog({ operation, close, save, conflict }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>()
-  const [key, setKey] = useState(() => operation.path ? undefined : crypto.randomUUID())
+  const sent = useRef({ body: '', key: '' })
 
   useEffect(() => {
     const element = dialog.current!
@@ -29,7 +29,10 @@ export function ActionDialog({ operation, close, save, conflict }: Props) {
       const body = operation.body?.(new FormData(event.currentTarget))
       setBusy(true)
       setError(null)
-      await save(body, key)
+      // La clave solo cambia si cambia lo que se envía: un reintento no debe crear otro registro.
+      const content = JSON.stringify(body)
+      if (sent.current.body !== content) sent.current = { body: content, key: crypto.randomUUID() }
+      await save(body, operation.path ? undefined : sent.current.key)
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409) conflict(reason)
       setError(reason)
@@ -42,10 +45,7 @@ export function ActionDialog({ operation, close, save, conflict }: Props) {
     event.preventDefault()
     if (!busy) close()
   }}>
-    <form onSubmit={submit} onChange={() => {
-      if (key) setKey(crypto.randomUUID())
-      setError(null)
-    }}>
+    <form onSubmit={submit} onChange={() => setError(null)}>
       <h2 id="dialog-title">{operation.title}</h2>
       <fieldset disabled={busy}>
         {operation.fields}

@@ -91,6 +91,7 @@ it('reuses the creation key across retries and refreshes, rotating it after edit
   await submit()
   expect(await screen.findByRole('alert')).toHaveTextContent('Mantenimiento')
   fireEvent(document, new Event('visibilitychange'))
+  await user.type(screen.getByLabelText('Identificador del recurso'), ' ')
   await submit()
   await user.selectOptions(screen.getByLabelText('Tipo de tarea'), 'INSPECTION')
   await submit()
