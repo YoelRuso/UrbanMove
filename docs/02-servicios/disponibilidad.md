@@ -44,8 +44,8 @@ un recurso `USER` o `SYSTEM`; si no, 403 `FORBIDDEN`. Un recurso que no existe d
 - **Métricas:** expone `/actuator/metrics` con el `MultiGauge` Micrometer `resources_available`
   (`service=disponibilidad`, `zone=<zoneId>`), actualizado al arrancar y tras confirmar cada evento que
   cambia el estado.
-- **Autenticación.** Falta: no valida el JWT. Usa el mismo perfil local de cabeceras que Reservas
-  (`urbanmove.auth.dev-headers`, `X-User-Id` y `X-Roles`); por defecto todo responde 401.
+- **Autenticación.** Valida el JWT de Identidad y admite el perfil local de cabeceras, igual que
+  [Reservas](reservas.md#4-api).
 
 ## 5. Eventos que publica
 

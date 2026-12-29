@@ -43,6 +43,12 @@ class RestExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler
+    ProblemDetail handle(IdentityUnreachableException e) {
+        LOG.warn("IDENTITY_UNREACHABLE: {}", e.getCause().getMessage());
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "IDENTITY_UNREACHABLE", e);
+    }
+
+    @ExceptionHandler
     ProblemDetail handle(RideAccessDeniedException e) {
         return problem(HttpStatus.FORBIDDEN, "FORBIDDEN", e);
     }

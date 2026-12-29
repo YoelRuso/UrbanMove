@@ -45,8 +45,8 @@ el `resourceId` como desempate para que la paginación sea estable.
 
 - Paginación, correlación (`X-Correlation-Id`), logs en JSON y errores `problem+json` con `code` y
   `correlationId`, igual que en [Reservas](reservas.md#4-api).
-- **Autenticación.** Falta: no valida el JWT. Usa el mismo perfil local de cabeceras que Reservas
-  (`urbanmove.auth.dev-headers`, `X-User-Id` y `X-Roles`); por defecto todo responde 401.
+- **Autenticación.** Valida el JWT de Identidad y admite el perfil local de cabeceras, igual que
+  [Reservas](reservas.md#4-api).
 
 ## 5. Eventos que publica
 

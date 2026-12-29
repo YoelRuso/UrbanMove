@@ -12,6 +12,7 @@ import com.urbanmove.reservations.application.port.in.PageResult;
 import com.urbanmove.reservations.application.port.in.Requester;
 import com.urbanmove.reservations.application.port.in.ReservationUseCases;
 import com.urbanmove.reservations.application.port.in.Role;
+import com.urbanmove.reservations.config.AuthConfig;
 import com.urbanmove.reservations.domain.InvalidTransitionException;
 import com.urbanmove.reservations.domain.Reservation;
 import com.urbanmove.reservations.domain.ReservationId;
@@ -45,7 +46,7 @@ import static org.mockito.Mockito.when;
 
 /** Prueba el adaptador REST: rutas, códigos, cuerpo y traducción de errores. La aplicación es un mock. */
 @WebMvcTest(ReservationController.class)
-@Import(RequesterResolver.class)
+@Import({RequesterResolver.class, AuthConfig.class})
 @TestPropertySource(properties = "urbanmove.auth.dev-headers=true")
 class ReservationControllerTest {
 

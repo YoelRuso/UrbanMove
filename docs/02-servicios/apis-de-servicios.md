@@ -16,6 +16,9 @@ corrigen los dos en el mismo cambio.
 
 Roles: `USER`, `MAINTENANCE`, `ADMIN` y `SYSTEM` (llamadas internas, como la de la Lambda de expiración).
 
+Todo endpoint que exige token responde 401 `UNAUTHENTICATED` si falta o no es válido, y 503
+`IDENTITY_UNREACHABLE` si el servicio no puede leer la clave pública con la que comprobarlo.
+
 ## Identidad
 
 | Método y ruta | Quién | Respuesta |

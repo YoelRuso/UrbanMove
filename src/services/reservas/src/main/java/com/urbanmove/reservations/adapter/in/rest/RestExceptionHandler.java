@@ -8,6 +8,8 @@ import com.urbanmove.reservations.application.ReservationNotFoundException;
 import com.urbanmove.reservations.application.ResourceUnavailableException;
 import com.urbanmove.reservations.config.CorrelationId;
 import com.urbanmove.reservations.domain.InvalidTransitionException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -28,9 +30,17 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 class RestExceptionHandler extends ResponseEntityExceptionHandler {
 
+    private static final Logger LOG = LoggerFactory.getLogger(RestExceptionHandler.class);
+
     @ExceptionHandler
     ProblemDetail handle(UnauthenticatedException e) {
         return problem(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", e);
+    }
+
+    @ExceptionHandler
+    ProblemDetail handle(IdentityUnreachableException e) {
+        LOG.warn("IDENTITY_UNREACHABLE: {}", e.getCause().getMessage());
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "IDENTITY_UNREACHABLE", e);
     }
 
     @ExceptionHandler
