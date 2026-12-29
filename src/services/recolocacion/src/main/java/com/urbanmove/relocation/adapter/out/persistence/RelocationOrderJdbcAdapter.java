@@ -60,16 +60,16 @@ class RelocationOrderJdbcAdapter implements RelocationOrderRepository {
     }
 
     @Override
-    public boolean updateIfStatus(RelocationOrder order, RelocationStatus expected) {
-        // Al empezar o cancelar, una reasignación concurrente tampoco debe perderse.
+    public boolean updateIfUnchanged(RelocationOrder order, RelocationOrder read) {
         int updated = jdbc.sql("""
                         UPDATE relocation_order
                            SET status = :status, assignee_id = :assignee, started_at = :startedAt, closed_at = :closedAt
                          WHERE id = :id AND status = :expected
-                           AND (:status = 'ASSIGNED' OR assignee_id IS NOT DISTINCT FROM :assignee)
+                           AND assignee_id IS NOT DISTINCT FROM CAST(:previousAssignee AS UUID)
                         """)
                 .param("id", order.id())
-                .param("expected", expected.name())
+                .param("expected", read.status().name())
+                .param("previousAssignee", read.assigneeId())
                 .param("status", order.status().name())
                 .param("assignee", order.assigneeId())
                 .param("startedAt", timestamp(order.startedAt()))

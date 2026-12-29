@@ -177,8 +177,8 @@ class RelocationServiceTest {
         }
 
         @Override
-        public boolean updateIfStatus(RelocationOrder order, RelocationStatus expected) {
-            if (concurrentChange || data.get(order.id()).status() != expected) {
+        public boolean updateIfUnchanged(RelocationOrder order, RelocationOrder read) {
+            if (concurrentChange || !data.get(order.id()).equals(read)) {
                 return false;
             }
             data.put(order.id(), order);

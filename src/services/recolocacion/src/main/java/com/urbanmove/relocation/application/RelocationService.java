@@ -148,7 +148,7 @@ public class RelocationService implements RelocationUseCases, DemandHotspotHandl
         } catch (InvalidTransitionException e) {
             throw new ConflictException("INVALID_STATE", e.getMessage());
         }
-        if (!orders.updateIfStatus(updated, current.status())) {
+        if (!orders.updateIfUnchanged(updated, current)) {
             throw new ConflictException("INVALID_STATE", "Relocation order " + id + " changed concurrently");
         }
         return updated;

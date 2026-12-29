@@ -14,7 +14,8 @@ public interface RelocationOrderRepository {
 
     Optional<RelocationOrder> findById(UUID id);
 
-    boolean updateIfStatus(RelocationOrder order, RelocationStatus expected);
+    /** Guarda el cambio solo si la orden sigue con el estado y el responsable de {@code read}. */
+    boolean updateIfUnchanged(RelocationOrder order, RelocationOrder read);
 
     PageResult<RelocationOrder> find(Optional<RelocationStatus> status, Optional<UUID> toZoneId, PageQuery page);
 }

@@ -2,8 +2,10 @@ package com.urbanmove.relocation;
 
 import com.jayway.jsonpath.JsonPath;
 import com.urbanmove.relocation.adapter.in.events.EventConsumer;
+import com.urbanmove.relocation.application.port.out.RelocationOrderRepository;
 import com.urbanmove.relocation.contract.Contracts;
 import com.urbanmove.relocation.contract.HotspotExample;
+import com.urbanmove.relocation.domain.RelocationOrder;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +45,8 @@ class RelocationFlowIntegrationTest {
     MeterRegistry metrics;
     @Autowired
     EventConsumer consumer;
+    @Autowired
+    RelocationOrderRepository orders;
 
     @DynamicPropertySource
     static void identity(DynamicPropertyRegistry registry) {
@@ -167,6 +171,19 @@ class RelocationFlowIntegrationTest {
         assertThat(events).filteredOn(event -> event.contains("VehicleRelocated"))
                 .extracting(event -> JsonPath.<String>read(event, "$.payload.resourceId"))
                 .containsExactlyInAnyOrder(first, second);
+    }
+
+    @Test
+    void aStaleReassignmentDoesNotReplaceTheNewAssignee() {
+        String path = PATH + "/" + JsonPath.read(create(request(1), "key"), "$.id");
+        String id = JsonPath.read(change(path + "/assign", "{}", "ASSIGNED"), "$.id");
+        RelocationOrder read = orders.findById(UUID.fromString(id)).orElseThrow();
+        UUID winner = UUID.randomUUID();
+
+        assertThat(orders.updateIfUnchanged(read.assign(winner), read)).isTrue();
+        assertThat(orders.updateIfUnchanged(read.assign(UUID.randomUUID()), read)).isFalse();
+
+        assertThat(orders.findById(read.id()).orElseThrow().assigneeId()).isEqualTo(winner);
     }
 
     @Test
