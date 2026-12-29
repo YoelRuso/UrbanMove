@@ -1,16 +1,25 @@
-# Imagen del servicio Identidad. Construir desde esta carpeta: docker build -t urbanmove/identidad .
+# Imagen del servicio de Identidad. La construye el pipeline en cada PR (§10).
+# Construcción en dos etapas: la primera compila con el JDK y la segunda solo lleva el JRE y la aplicación.
+
 FROM eclipse-temurin:25-jdk AS build
-WORKDIR /app
+WORKDIR /workspace
+# Primero solo el pom y el wrapper, para que la capa de dependencias se reutilice entre construcciones.
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
-RUN chmod +x mvnw && ./mvnw -q -B dependency:go-offline
+RUN ./mvnw -B -q dependency:go-offline
 COPY src src
-RUN ./mvnw -q -B -DskipTests package
+# Los tests ya los ejecuta el pipeline con Testcontainers; aquí solo se empaqueta.
+RUN ./mvnw -B -q -DskipTests package \
+    && java -Djarmode=tools -jar target/identidad-*.jar extract --layers --launcher --destination target/extracted
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
-RUN useradd --system --no-create-home identidad
-COPY --from=build /app/target/identidad-*.jar app.jar
-USER identidad
-EXPOSE 8081
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Usuario sin privilegios: el proceso no corre como root.
+RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app app
+COPY --from=build /workspace/target/extracted/dependencies/ ./
+COPY --from=build /workspace/target/extracted/spring-boot-loader/ ./
+COPY --from=build /workspace/target/extracted/snapshot-dependencies/ ./
+COPY --from=build /workspace/target/extracted/application/ ./
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

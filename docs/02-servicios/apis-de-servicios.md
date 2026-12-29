@@ -22,6 +22,7 @@ Roles: `USER`, `MAINTENANCE`, `ADMIN` y `SYSTEM` (llamadas internas, como la de 
 |---|---|---|
 | `POST /api/v1/auth/register` | Público | 201 con `userId`. Crea siempre el rol `USER` |
 | `POST /api/v1/auth/login` | Público | 200 con `accessToken`, `tokenType` (`Bearer`) y `expiresIn` |
+| `GET /api/v1/auth/me` | Autenticado | 200 con `userId`, `email` y `roles` de la propia cuenta |
 | `GET /.well-known/jwks.json` | Público | 200 con las claves públicas para validar el token |
 | `PUT /api/v1/users/{userId}/roles` | `ADMIN` | 204. Así se asignan `MAINTENANCE` y `ADMIN` |
 
