@@ -118,7 +118,7 @@ paths:
       operationId: withdrawVehicle
       summary: Retirar el recurso de la calle
       description: >-
-        Roles MAINTENANCE y ADMIN. De OPEN a IN_PROGRESS. Publica VehicleWithdrawnForMaintenance. Si la orden no tenía responsable, queda asignada a quien retira.
+        Roles MAINTENANCE y ADMIN. De OPEN a IN_PROGRESS. Antes consulta a Disponibilidad: el recurso debe estar en AVAILABLE o LOW_BATTERY. Si está en otro estado, 409 RESOURCE_BUSY; si no lo conoce, 404 RESOURCE_NOT_FOUND; si no responde, 503 AVAILABILITY_UNREACHABLE. En los tres casos la orden sigue en OPEN. Publica VehicleWithdrawnForMaintenance. Si la orden no tenía responsable, queda asignada a quien retira.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/CorrelationId'
@@ -225,7 +225,7 @@ paths:
       operationId: cancelMaintenanceOrder
       summary: Cancelar una orden sin empezar
       description: >-
-        Roles MAINTENANCE y ADMIN. Solo desde OPEN. Un recurso ya retirado tiene que volver con /return.
+        Roles MAINTENANCE y ADMIN. Solo desde OPEN. Un recurso ya retirado tiene que volver con /return. Publica MaintenanceOrderCancelled.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/CorrelationId'
@@ -257,7 +257,9 @@ components:
       name: Idempotency-Key
       in: header
       required: true
-      description: La misma clave del mismo usuario devuelve la respuesta original.
+      description: >-
+        La misma clave del mismo usuario devuelve la respuesta original. Con otros datos, 409
+        IDEMPOTENCY_KEY_CONFLICT.
       schema: {type: string, minLength: 1, maxLength: 200}
     CorrelationId:
       name: X-Correlation-Id
@@ -321,12 +323,13 @@ components:
         notes: {type: [string, 'null']}
     MaintenanceOrder:
       type: object
-      required: [id, resourceId, type, reason, status, assigneeId, returnZoneId, createdAt, withdrawnAt, closedAt, tasks]
+      required: [id, resourceId, type, reason, incidentId, status, assigneeId, returnZoneId, createdAt, withdrawnAt, closedAt, tasks]
       properties:
         id: {type: string, format: uuid}
         resourceId: {type: string, format: uuid}
         type: {$ref: '#/components/schemas/MaintenanceType'}
         reason: {$ref: '#/components/schemas/MaintenanceReason'}
+        incidentId: {type: [string, 'null'], format: uuid, description: Incidencia de origen, si la hay.}
         status: {$ref: '#/components/schemas/MaintenanceStatus'}
         assigneeId: {type: [string, 'null'], format: uuid}
         returnZoneId: {type: [string, 'null'], format: uuid}
@@ -383,7 +386,7 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
     Unavailable:
-      description: Una dependencia no responde, por ejemplo Identidad al pedir su clave pública. Se puede reintentar.
+      description: No responde Identidad al pedir su clave pública (IDENTITY_UNREACHABLE) o Disponibilidad al retirar (AVAILABILITY_UNREACHABLE). Se puede reintentar.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}

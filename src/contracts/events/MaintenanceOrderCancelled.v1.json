@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/MaintenanceOrderCancelled.v1.json",
+  "title": "MaintenanceOrderCancelled v1",
+  "description": "Orden de mantenimiento cancelada antes de retirar el recurso, que sigue en la calle. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "MaintenanceOrderCancelled"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "maintenanceOrderId",
+        "resourceId"
+      ],
+      "properties": {
+        "maintenanceOrderId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Orden de mantenimiento."
+        },
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Recurso."
+        }
+      }
+    }
+  }
+}
