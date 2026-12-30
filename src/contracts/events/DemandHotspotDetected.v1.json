@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://urbanmove.example/contracts/events/DemandHotspotDetected.v1.json",
   "title": "DemandHotspotDetected v1",
-  "description": "Zona con demanda superior a la disponibilidad, con la propuesta de recolocación si hay una zona con exceso. Lo publica la Lambda de recolocación. Los consumidores ignoran los campos que no conocen.",
+  "description": "Zona con demanda superior a la disponibilidad, con la propuesta de recolocación si hay una zona con exceso. Productor por confirmar: ver docs/10-equipo/propuesta-operaciones.md. Los consumidores ignoran los campos que no conocen.",
   "allOf": [
     {
       "$ref": "envelope.v1.json"
