@@ -52,6 +52,11 @@
             "MANUAL"
           ],
           "description": "Por qué se abrió."
+        },
+        "incidentId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Incidencia de origen, si reason es BREAKDOWN."
         }
       }
     }

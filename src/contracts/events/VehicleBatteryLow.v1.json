@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://urbanmove.example/contracts/events/VehicleBatteryLow.v1.json",
   "title": "VehicleBatteryLow v1",
-  "description": "Detección de batería baja. Lo publica la Lambda de detección mientras no exista Telemetría. Los consumidores ignoran los campos que no conocen.",
+  "description": "Detección de batería baja. Productor por confirmar: ver docs/10-equipo/propuesta-operaciones.md. Los consumidores ignoran los campos que no conocen.",
   "allOf": [
     {
       "$ref": "envelope.v1.json"

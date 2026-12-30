@@ -15,7 +15,7 @@ Si un contrato cambia, se cambian en el mismo PR el fichero de aquí, el del vau
 src/contracts/
 ├── events/
 │   ├── envelope.v1.json        # Sobre común: los siete campos de todo evento
-│   ├── <Evento>.v1.json        # Un JSON Schema por evento (19)
+│   ├── <Evento>.v1.json        # Un JSON Schema por evento (20)
 │   └── examples/<Evento>.json  # Un evento de ejemplo válido por esquema
 └── api/
     └── <servicio>.openapi.yaml # Un OpenAPI 3.1 por servicio
@@ -30,7 +30,7 @@ src/contracts/
 - Los esquemas **no** prohíben campos extra: un consumidor ignora los campos que no conoce. Quitar o
   cambiar un campo obliga a crear `<Evento>.v2.json`.
 - El campo `source` no se fija por evento.
-- Seis eventos y los campos opcionales de `DemandHotspotDetected` y `RelocationOrderCompleted` son una propuesta
+- Siete eventos y los campos opcionales de `DemandHotspotDetected` y `RelocationOrderCompleted` son una propuesta
   por confirmar: [propuesta-operaciones.md](../../docs/10-equipo/propuesta-operaciones.md).
 
 ## APIs
