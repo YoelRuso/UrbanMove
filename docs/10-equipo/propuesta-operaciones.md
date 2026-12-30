@@ -20,12 +20,18 @@ Todos usan el [sobre común](../03-eventos/sobre-comun.md) y tienen su JSON Sche
 | `IncidentReported` | Incidencias | Lambda de detección, Historial | `incidentId`, `resourceId`, `type` |
 | `MaintenanceRequired` | Lambda de detección | Órdenes de mantenimiento | `resourceId`, `reason` |
 | `MaintenanceOrderCreated` | Órdenes de mantenimiento | Historial | `maintenanceOrderId`, `resourceId`, `type`, `reason` |
+| `MaintenanceOrderCancelled` | Órdenes de mantenimiento | Disponibilidad, Lambda de detección, Historial | `maintenanceOrderId`, `resourceId` |
 | `MaintenanceTaskStarted` | Órdenes de mantenimiento | Disponibilidad, Historial | `maintenanceOrderId`, `resourceId`, `taskType` |
 | `MaintenanceTaskFinished` | Órdenes de mantenimiento | Disponibilidad, Historial, Lambda de detección | `maintenanceOrderId`, `resourceId`, `taskType` |
 | `VehicleRelocated` | Órdenes de recolocación | Disponibilidad, Historial | `resourceId`, `orderId`, `fromZoneId`, `toZoneId` |
 
 `VehicleRelocated` va por recurso, no por orden, porque Disponibilidad guarda la zona de cada recurso. Sin
 él, los recursos movidos seguirían figurando en la zona antigua.
+
+`MaintenanceOrderCancelled` hace falta porque una orden por batería baja deja el recurso en `LOW_BATTERY`: si se
+cancela y nadie se entera, se queda así y la Lambda no vuelve a avisar de su batería.
+
+`MaintenanceOrderCreated` lleva además `incidentId`, opcional, si la orden viene de una incidencia.
 
 Campos opcionales añadidos a eventos que ya existían. No suben la versión, porque un consumidor ignora lo
 que no conoce:
@@ -35,6 +41,11 @@ que no conoce:
 - `RelocationOrderCompleted`: `fromZoneId` y `resourceType`.
 
 ## Quién publica los dos eventos que estaban por decidir
+
+Joel está de acuerdo (29 de diciembre de 2026).
+
+> PENDIENTE: que Sergio lo confirme. Entonces se quitan los `PENDIENTE` del catálogo y se anota en
+> [acuerdos.md](acuerdos.md).
 
 | Evento | Propuesta | Por qué |
 |---|---|---|
@@ -51,22 +62,47 @@ que no conoce:
 | `MaintenanceTaskStarted` con `REPAIR` o `INSPECTION` | `WITHDRAWN`, `READY_FOR_SERVICE` | `REPAIRING` |
 | `MaintenanceTaskFinished` | `CHARGING`, `REPAIRING` | `READY_FOR_SERVICE` |
 | `VehicleReturnedToService` | `READY_FOR_SERVICE` | `AVAILABLE`, en `zoneId` |
-| `VehicleRelocated` | `AVAILABLE` | `AVAILABLE`, en `toZoneId` |
+| `MaintenanceOrderCancelled` | `LOW_BATTERY` | `AVAILABLE` |
+| `VehicleRelocated` | `AVAILABLE`, `RESERVED` | El mismo; solo cambia la zona a `toZoneId` |
 
-- Un recurso `RESERVED` o `IN_USE` no se retira: la orden espera a que quede libre. `VehicleBatteryLow` de un
-  recurso que ya no está `AVAILABLE` se ignora, sin error.
+- `VehicleBatteryLow` puede llegar antes que el `RideFinished` que lo provocó: si el recurso sigue `IN_USE`, se
+  reintenta. En los demás estados se ignora, sin error.
+- `MaintenanceOrderCancelled` se ignora si el recurso no está en `LOW_BATTERY`: también se publica al cancelar una
+  orden por avería o por uso, que no cambian el estado del recurso hasta que se retira.
 - Colas: `disponibilidad-mantenimiento-queue`, `disponibilidad-deteccion-queue` y
   `disponibilidad-recolocacion-queue`.
 
 > PENDIENTE: la baja definitiva (`RETIRED`) sigue sin evento. No la usa ningún flujo de la demostración.
+
+## Retirar solo un recurso libre
+
+Antes de retirar, Mantenimiento consulta `GET /api/v1/availability/{resourceId}` con el token del operario:
+
+| Respuesta de Disponibilidad | Resultado de `withdraw` |
+|---|---|
+| `AVAILABLE` o `LOW_BATTERY` | Se retira |
+| `RESERVED`, `IN_USE` o cualquier otro estado | 409 `RESOURCE_BUSY`. La orden sigue en `OPEN` |
+| 404 | 404 `RESOURCE_NOT_FOUND`. La orden sigue en `OPEN` |
+| No responde, o responde con un error | 503 `AVAILABILITY_UNREACHABLE`. Se puede reintentar |
+
+La consulta no bloquea el recurso: si alguien lo reserva entre la consulta y la llegada de
+`VehicleWithdrawnForMaintenance`, Disponibilidad lo recibirá en `RESERVED`.
+
+> PENDIENTE: decidir qué hace Disponibilidad en ese caso. Si lo rechaza, el evento acaba en la DLQ y el recurso
+> vuelve a `AVAILABLE` estando en el taller. La alternativa es aceptar la retirada desde cualquier estado e ignorar
+> después la caducidad de la reserva o el fin del viaje.
+
+## Repetir una `Idempotency-Key` con otros datos
+
+Da 409 `IDEMPOTENCY_KEY_CONFLICT` en Adquisiciones, Mantenimiento, Recolocación e Incidencias, igual que en
+Reservas. Con los mismos datos se devuelve la respuesta original.
 
 ## Qué tendría que hacer cada uno
 
 | Quién | Qué | Si no se hace |
 |---|---|---|
 | Joel | Aceptar esas transiciones y leer esas tres colas en Disponibilidad | Un recurso retirado sigue saliendo como reservable |
-| Joel | Validar el JWT en sus servicios. `RequesterResolver` de [Adquisiciones](../02-servicios/adquisiciones.md) sirve de modelo: solo cambian esa clase, una dependencia y dos propiedades | Sus servicios rechazan los tokens de Identidad y solo funcionan con las cabeceras de desarrollo |
-| Joel | Ampliar CORS en sus servicios para la app de usuarios | El navegador bloquea las llamadas |
+| Joel | Fusionar [#44](https://github.com/YoelRuso/UrbanMove/pull/44): valida el JWT, admite CORS y deja a `MAINTENANCE` y `ADMIN` consultar un recurso | Mantenimiento no puede retirar nada: la consulta da 503 |
 | Sergio | Escribir el data mart de demanda con el formato que describe [recolocacion.md](../04-lambdas/recolocacion.md) | La Lambda no se dispara. Mientras tanto se prueba con datos de ejemplo |
 | Sergio | Decidir qué eventos nuevos guarda Historial | Faltarán incidencias y tareas en el historial |
 | Los tres | Decidir cómo obtiene una Lambda un token `SYSTEM` | No bloquea estas dos Lambdas: publican eventos y no llaman a ninguna API |

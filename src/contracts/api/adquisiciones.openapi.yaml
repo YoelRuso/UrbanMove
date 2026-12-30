@@ -94,7 +94,9 @@ components:
       name: Idempotency-Key
       in: header
       required: true
-      description: La misma clave del mismo usuario devuelve la respuesta original.
+      description: >-
+        La misma clave del mismo usuario devuelve la respuesta original. Con otros datos, 409
+        IDEMPOTENCY_KEY_CONFLICT.
       schema: {type: string, minLength: 1, maxLength: 200}
     CorrelationId:
       name: X-Correlation-Id
