@@ -66,6 +66,7 @@ function MaintenanceDetail({ order, open, userId }: { order: MaintenanceOrder; o
     <dl>
       <dt>Recurso</dt><dd><code>{order.resourceId}</code></dd>
       <dt>Motivo</dt><dd>{reasons[order.reason]}</dd>
+      {order.incidentId && <><dt>Incidencia</dt><dd><code>{order.incidentId}</code></dd></>}
       <dt>Responsable</dt><dd><Person id={order.assigneeId} userId={userId} /></dd>
       <dt>Apertura</dt><dd>{date(order.createdAt)}</dd>
       {order.withdrawnAt && <><dt>Retirada</dt><dd>{date(order.withdrawnAt)}</dd></>}

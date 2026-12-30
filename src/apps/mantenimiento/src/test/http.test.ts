@@ -25,6 +25,18 @@ it('preserves problem details and translates the error', async () => {
   })
 })
 
+it.each([
+  ['RESOURCE_BUSY', 409, 'reservado o en uso'],
+  ['RESOURCE_NOT_FOUND', 404, 'no conoce este recurso'],
+  ['AVAILABILITY_UNREACHABLE', 503, 'está libre'],
+  ['IDEMPOTENCY_KEY_CONFLICT', 409, 'otros datos'],
+])('explains %s', async (code, status, text) => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ status, code }, { status })))
+  await expect(request('maintenance', 'maintenance-orders/1/withdraw')).rejects.toMatchObject({
+    code, message: expect.stringContaining(text),
+  })
+})
+
 it('aborts after ten seconds and identifies the unreachable service', async () => {
   vi.useFakeTimers()
   vi.spyOn(AbortSignal, 'timeout').mockImplementation(ms => {

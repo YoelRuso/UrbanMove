@@ -58,6 +58,7 @@ interface Order {
 
 export interface MaintenanceOrder extends Order, OpenOrderRequest {
   reason: MaintenanceReason
+  incidentId: string | null
   status: MaintenanceStatus
   returnZoneId: string | null
   withdrawnAt: string | null

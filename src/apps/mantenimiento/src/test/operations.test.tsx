@@ -9,7 +9,7 @@ import { movedResources } from '../forms'
 
 const id = 'a1112222-3333-4444-8555-666677778888'
 const order: MaintenanceOrder = {
-  id, status: 'OPEN', resourceId: id, assigneeId: null, type: 'REPAIR', reason: 'MANUAL',
+  id, status: 'OPEN', resourceId: id, assigneeId: null, type: 'REPAIR', reason: 'MANUAL', incidentId: null,
   createdAt: '2026-10-10T12:00:00Z', withdrawnAt: null, closedAt: null, tasks: [], returnZoneId: null,
 }
 const task: MaintenanceTask = {
