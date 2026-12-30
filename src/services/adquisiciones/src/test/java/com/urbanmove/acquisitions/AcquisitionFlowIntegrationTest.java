@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(TestcontainersConfiguration.class)
 class AcquisitionFlowIntegrationTest {
 
+    private static final FakeIdentity IDENTITY = new FakeIdentity();
     private static final String PATH = "/api/v1/acquisitions";
     private static final UUID WORKER = UUID.randomUUID();
     private static final String ZONE = "11112222-3333-4444-5555-666677778888";
@@ -38,7 +39,7 @@ class AcquisitionFlowIntegrationTest {
 
     @DynamicPropertySource
     static void identity(DynamicPropertyRegistry registry) {
-        registry.add("urbanmove.auth.jwks-uri", TestTokens::jwksUri);
+        registry.add("urbanmove.auth.jwks-uri", IDENTITY::jwksUri);
     }
 
     @BeforeEach
@@ -62,7 +63,7 @@ class AcquisitionFlowIntegrationTest {
     }
 
     private static String worker() {
-        return TestTokens.bearer(WORKER, "MAINTENANCE");
+        return IDENTITY.bearer(WORKER, "MAINTENANCE");
     }
 
     private static String body(MvcTestResult result) {
@@ -103,7 +104,7 @@ class AcquisitionFlowIntegrationTest {
         assertThat(read).hasStatus(200);
         assertThat(body(read)).isEqualTo(body(created));
 
-        MvcTestResult page = get(PATH, TestTokens.bearer(UUID.randomUUID(), "ADMIN"));
+        MvcTestResult page = get(PATH, IDENTITY.bearer(UUID.randomUUID(), "ADMIN"));
         Contracts.assertMatchesApiSchema("AcquisitionPage", body(page));
         assertThat(page).bodyJson().extractingPath("$.total").isEqualTo(1);
     }
@@ -119,11 +120,24 @@ class AcquisitionFlowIntegrationTest {
     }
 
     @Test
+    void theSameKeyWithOtherDataIsAConflict() {
+        String date = ",\"purchasedAt\":\"2026-12-01T10:00:00.123456789Z\"";
+        MvcTestResult dated = post(request(2, date), "dated", worker());
+        post(request(2, ""), "undated", worker());
+
+        assertThat(body(post(request(2, date), "dated", worker()))).isEqualTo(body(dated));
+        assertProblem(post(request(3, date), "dated", worker()), 409, "IDEMPOTENCY_KEY_CONFLICT");
+        assertProblem(post(request(2, ""), "dated", worker()), 409, "IDEMPOTENCY_KEY_CONFLICT");
+        assertProblem(post(request(2, date), "undated", worker()), 409, "IDEMPOTENCY_KEY_CONFLICT");
+        assertThat(outbox()).hasSize(4);
+    }
+
+    @Test
     void onlyOperatorsCanUseIt() {
         assertProblem(post(request(1, ""), "k", null), 401, "UNAUTHENTICATED");
-        assertProblem(post(request(1, ""), "k", TestTokens.forged(WORKER, "ADMIN")), 401, "UNAUTHENTICATED");
-        assertProblem(post(request(1, ""), "k", TestTokens.bearer(WORKER, "USER")), 403, "FORBIDDEN");
-        assertProblem(get(PATH, TestTokens.bearer(WORKER, "USER")), 403, "FORBIDDEN");
+        assertProblem(post(request(1, ""), "k", IDENTITY.forged(WORKER, "ADMIN")), 401, "UNAUTHENTICATED");
+        assertProblem(post(request(1, ""), "k", IDENTITY.bearer(WORKER, "USER")), 403, "FORBIDDEN");
+        assertProblem(get(PATH, IDENTITY.bearer(WORKER, "USER")), 403, "FORBIDDEN");
         assertThat(outbox()).isEmpty();
     }
 

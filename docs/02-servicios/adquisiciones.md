@@ -30,7 +30,7 @@ reciben en `VehiclePurchased`.
 
 | Método y ruta | Quién | Respuesta |
 |---|---|---|
-| `POST /api/v1/acquisitions` con `resourceType`, `model`, `quantity` (1 a 100), `initialZoneId` y `purchasedAt` opcional | `MAINTENANCE`, `ADMIN` | 201 con la compra y sus `resourceIds`. Exige `Idempotency-Key`. 400 `INVALID_ACQUISITION` si la fecha es futura |
+| `POST /api/v1/acquisitions` con `resourceType`, `model`, `quantity` (1 a 100), `initialZoneId` y `purchasedAt` opcional | `MAINTENANCE`, `ADMIN` | 201 con la compra y sus `resourceIds`. Exige `Idempotency-Key`; con otros datos, 409 `IDEMPOTENCY_KEY_CONFLICT`. 400 `INVALID_ACQUISITION` si la fecha es futura |
 | `GET /api/v1/acquisitions/{id}` | `MAINTENANCE`, `ADMIN` | 200. 404 `ACQUISITION_NOT_FOUND` |
 | `GET /api/v1/acquisitions?page=&size=` | `MAINTENANCE`, `ADMIN` | 200 con una página |
 
@@ -53,7 +53,7 @@ Ninguno.
 ## 7. Dependencias de otros servicios
 
 Ninguna llamada a otros servicios, salvo leer la clave pública de [Identidad](identidad.md) para validar el
-token. Se guarda en memoria; si no se puede leer, responde 503 `IDENTITY_UNREACHABLE`.
+token. Si Identidad cae se sigue usando la última leída; si no hay ninguna, responde 503 `IDENTITY_UNREACHABLE`.
 
 ## 8. Almacenamiento
 

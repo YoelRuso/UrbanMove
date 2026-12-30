@@ -1,10 +1,12 @@
 package com.urbanmove.acquisitions.domain;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -44,8 +46,22 @@ public record Acquisition(UUID id, ResourceType resourceType, String model, UUID
         if (quantity < 1 || quantity > MAX_QUANTITY) {
             throw new IllegalArgumentException("quantity must be between 1 and " + MAX_QUANTITY);
         }
-        return new Acquisition(UUID.randomUUID(), type, model, initialZoneId, purchasedAt, registeredBy, now,
+        return new Acquisition(UUID.randomUUID(), type, model, initialZoneId, toMicros(purchasedAt),
+                registeredBy, now,
                 Stream.generate(UUID::randomUUID).limit(quantity).toList());
+    }
+
+    /** Si se registró con estos mismos datos. Sin fecha de compra se tomó la de registro. */
+    public boolean wasRequestedWith(ResourceType type, String requestedModel, int quantity, UUID zoneId,
+                                    Optional<Instant> requestedAt) {
+        return resourceType == type && model.equals(requestedModel) && resourceIds.size() == quantity
+                && initialZoneId.equals(zoneId)
+                && purchasedAt.equals(requestedAt.map(Acquisition::toMicros).orElse(registeredAt));
+    }
+
+    /** La base guarda microsegundos: con más precisión, la compra leída no sería igual que la registrada. */
+    private static Instant toMicros(Instant instant) {
+        return instant.truncatedTo(ChronoUnit.MICROS);
     }
 
     /** Un {@code VehiclePurchased} por recurso: Inventario y Disponibilidad dan de alta cada uno por separado. */

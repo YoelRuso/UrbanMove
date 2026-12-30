@@ -37,7 +37,12 @@ public class AcquisitionService implements AcquisitionUseCases {
         requireOperator(command.requester());
         Optional<UUID> previous = idempotencyKeys.find(command.requester().userId(), command.idempotencyKey());
         if (previous.isPresent()) {
-            return find(previous.get());
+            Acquisition original = find(previous.get());
+            if (!original.wasRequestedWith(command.resourceType(), command.model(), command.quantity(),
+                    command.initialZoneId(), command.purchasedAt())) {
+                throw new ConflictException("IDEMPOTENCY_KEY_CONFLICT", "Idempotency-Key was used with other data");
+            }
+            return original;
         }
         Acquisition acquisition = newAcquisition(command);
         if (!idempotencyKeys.save(command.requester().userId(), command.idempotencyKey(), acquisition.id())) {
