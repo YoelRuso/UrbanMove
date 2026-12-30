@@ -157,6 +157,30 @@ describe('user app', () => {
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDefined()
   })
 
+  it('asks only for the chosen type of vehicle', async () => {
+    const fetchMock = fakeServices({ 'GET /api/v1/availability': available })
+    const user = await enterAsAna()
+
+    await user.click(await screen.findByRole('radio', { name: 'Patinetes' }))
+
+    expect(await screen.findByRole('heading', { name: 'Patinete' })).toBeDefined()
+    expect(calls(fetchMock, '/api/v1/availability').at(-1)![0]).toContain('type=SCOOTER')
+  })
+
+  it('shows the time left to confirm and the time since the ride started', async () => {
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
+    fakeServices({
+      'GET /api/v1/reservations': createdOnly({ ...reservation, expiresAt: minutesAgo(-10) }),
+      'GET /api/v1/rides': () => json(page([{ ...ride, startedAt: minutesAgo(65.5) }])),
+    })
+    const user = await enterAsAna()
+
+    await user.click(screen.getByRole('button', { name: 'Mi reserva' }))
+    expect((await screen.findByRole('timer')).textContent).toMatch(/^(10:00|9:5\d)$/)
+    await user.click(screen.getByRole('button', { name: 'Mi viaje' }))
+    expect((await screen.findByRole('timer')).textContent).toMatch(/^1:05:\d\d$/)
+  })
+
   it('finishes a ride and shows duration and cost', async () => {
     const fetchMock = fakeServices({
       'GET /api/v1/rides': () => json(page([ride])),

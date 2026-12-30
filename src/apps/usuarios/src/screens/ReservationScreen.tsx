@@ -2,33 +2,71 @@ import { useCallback } from 'react'
 import type { User } from '../api/identity'
 import type { Reservation } from '../api/types'
 import { api } from '../api/urbanmove'
+import { Empty } from '../components/Empty'
 import { ErrorNotice } from '../components/ErrorNotice'
+import { Icon } from '../components/Icon'
 import { zoneName } from '../data/zones'
-import { formatDateTime, RESERVATION_LABEL, shortId } from '../format'
+import { formatClock, formatTime, RESERVATION_LABEL, shortId } from '../format'
 import { useAction } from '../hooks/useAction'
+import { useNow } from '../hooks/useNow'
 import { useQuery } from '../hooks/useQuery'
 
-interface ActiveReservation extends Reservation {
-  expired: boolean
-}
+const STEPS = ['Reservar', 'Confirmar', 'Viajar']
 
-async function activeReservations(user: User): Promise<ActiveReservation[]> {
+async function activeReservations(user: User): Promise<Reservation[]> {
   const [created, confirmed] = await Promise.all([
     api.reservations(user, 'CREATED'),
     api.reservations(user, 'CONFIRMED'),
   ])
-  const now = Date.now()
-  return [...created.items, ...confirmed.items].map((reservation) => ({
-    ...reservation,
-    // Sin la Lambda de expiración en marcha, una reserva vencida puede seguir en CREATED.
-    expired: reservation.status === 'CREATED' && Date.parse(reservation.expiresAt) <= now,
-  }))
+  return [...created.items, ...confirmed.items]
 }
 
-export function ReservationScreen({ user, onRideStarted }: { user: User; onRideStarted: () => void }) {
+function Steps({ current }: { current: number }) {
+  return (
+    <ol className="steps">
+      {STEPS.map((step, index) => (
+        <li
+          key={step}
+          className={index < current ? 'done' : undefined}
+          aria-current={index === current ? 'step' : undefined}
+        >
+          <span>{index < current ? <Icon name="check" /> : index + 1}</span>
+          {step}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function Countdown({ reservation, now }: { reservation: Reservation; now: number }) {
+  const end = Date.parse(reservation.expiresAt)
+  return (
+    <div className="countdown">
+      <strong role="timer">{formatClock(end - now)}</strong>
+      <p>
+        Confirma o inicia el viaje antes de las {formatTime(reservation.expiresAt)}. Si no, el vehículo
+        vuelve a quedar libre.
+      </p>
+      <progress
+        aria-label="Tiempo que queda"
+        max={end - Date.parse(reservation.createdAt)}
+        value={Math.max(0, end - now)}
+      />
+    </div>
+  )
+}
+
+interface Props {
+  user: User
+  onRideStarted: () => void
+  onBrowse: () => void
+}
+
+export function ReservationScreen({ user, onRideStarted, onBrowse }: Props) {
   const load = useCallback(() => activeReservations(user), [user])
   const reservations = useQuery(load)
   const action = useAction()
+  const now = useNow()
 
   async function apply(name: string, change: (idempotencyKey: string) => Promise<unknown>) {
     const done = await action.run(name, change)
@@ -44,24 +82,43 @@ export function ReservationScreen({ user, onRideStarted }: { user: User; onRideS
   }
 
   return (
-    <section>
-      <h2>Mi reserva</h2>
+    <section className="narrow">
+      <div className="title">
+        <h1>Mi reserva</h1>
+      </div>
       <ErrorNotice message={action.error ?? reservations.error} />
-      {!reservations.data && !reservations.error && <p>Cargando…</p>}
-      {reservations.data?.length === 0 && <p>No tienes ninguna reserva activa.</p>}
-      <ul className="cards">
-        {reservations.data?.map((reservation) => (
-          <li key={reservation.id} className="card">
-            <div>
-              <strong>Vehículo {shortId(reservation.resourceId)}</strong>
-              <span>{zoneName(reservation.zoneId)}</span>
-              <span>{reservation.expired ? 'Caducada' : RESERVATION_LABEL[reservation.status]}</span>
-              {reservation.status === 'CREATED' && (
-                <span>Caduca: {formatDateTime(reservation.expiresAt)}</span>
-              )}
+      {!reservations.data && !reservations.error && <p className="loading">Cargando…</p>}
+      {reservations.data?.length === 0 && (
+        <Empty icon="reservation" message="No tienes ninguna reserva activa." onBrowse={onBrowse} />
+      )}
+      {reservations.data?.map((reservation) => {
+        const created = reservation.status === 'CREATED'
+        // Sin la Lambda de expiración en marcha, una reserva vencida puede seguir en CREATED.
+        const expired = created && Date.parse(reservation.expiresAt) <= now
+        return (
+          <article key={reservation.id} className="card">
+            <div className="heading">
+              <div>
+                <h2>Vehículo {shortId(reservation.resourceId)}</h2>
+                <p className="place">
+                  <Icon name="pin" />
+                  {zoneName(reservation.zoneId)}
+                </p>
+              </div>
+              <span className={`badge ${expired ? 'EXPIRED' : reservation.status}`}>
+                {expired ? 'Caducada' : RESERVATION_LABEL[reservation.status]}
+              </span>
             </div>
+            {!expired && <Steps current={created ? 1 : 2} />}
+            {created && !expired && <Countdown reservation={reservation} now={now} />}
+            {expired && <p>Se ha acabado el tiempo para confirmarla.</p>}
             <div className="actions">
-              {reservation.status === 'CREATED' && !reservation.expired && (
+              {!expired && (
+                <button className="primary" disabled={action.busy} onClick={() => start(reservation)}>
+                  Iniciar viaje
+                </button>
+              )}
+              {created && !expired && (
                 <button
                   disabled={action.busy}
                   onClick={() =>
@@ -71,13 +128,8 @@ export function ReservationScreen({ user, onRideStarted }: { user: User; onRideS
                   Confirmar
                 </button>
               )}
-              {!reservation.expired && (
-                <button disabled={action.busy} onClick={() => start(reservation)}>
-                  Iniciar viaje
-                </button>
-              )}
               <button
-                className="secondary"
+                className="danger"
                 disabled={action.busy}
                 onClick={() =>
                   apply(`cancel:${reservation.id}`, () => api.cancel(user, reservation.id))
@@ -86,9 +138,9 @@ export function ReservationScreen({ user, onRideStarted }: { user: User; onRideS
                 Cancelar
               </button>
             </div>
-          </li>
-        ))}
-      </ul>
+          </article>
+        )
+      })}
     </section>
   )
 }

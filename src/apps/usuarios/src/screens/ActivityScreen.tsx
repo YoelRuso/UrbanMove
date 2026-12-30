@@ -2,8 +2,9 @@ import { useCallback } from 'react'
 import type { User } from '../api/identity'
 import { api } from '../api/urbanmove'
 import { ErrorNotice } from '../components/ErrorNotice'
+import { Icon } from '../components/Icon'
 import { zoneName } from '../data/zones'
-import { formatCost, formatDateTime, RESERVATION_LABEL, shortId } from '../format'
+import { formatCost, formatDateTime, formatDuration, RESERVATION_LABEL, shortId } from '../format'
 import { useQuery } from '../hooks/useQuery'
 
 const newestFirst = (a: string, b: string) => Date.parse(b) - Date.parse(a)
@@ -22,45 +23,62 @@ export function ActivityScreen({ user }: { user: User }) {
 
   return (
     <section>
-      <h2>Mi actividad</h2>
+      <div className="title">
+        <h1>Mi actividad</h1>
+      </div>
       <ErrorNotice message={activity.error} />
-      {!activity.data && !activity.error && <p>Cargando…</p>}
+      {!activity.data && !activity.error && <p className="loading">Cargando…</p>}
       {activity.data && (
-        <>
-          <h3>Viajes</h3>
-          {activity.data.rides.length === 0 && <p>Todavía no has hecho ningún viaje.</p>}
-          <ul className="cards">
-            {activity.data.rides.map((ride) => (
-              <li key={ride.id} className="card">
-                <div>
-                  <strong>
-                    {formatDateTime(ride.startedAt)} · vehículo {shortId(ride.resourceId)}
-                  </strong>
-                  <span>
-                    {zoneName(ride.originZoneId)} →{' '}
-                    {ride.destinationZoneId ? zoneName(ride.destinationZoneId) : 'en curso'}
+        <div className="columns">
+          <section className="card">
+            <h2>Viajes</h2>
+            {activity.data.rides.length === 0 && <p>Todavía no has hecho ningún viaje.</p>}
+            <ul className="rows">
+              {activity.data.rides.map((ride) => (
+                <li key={ride.id}>
+                  <span className="symbol">
+                    <Icon name="ride" />
                   </span>
-                  {ride.preliminaryCost && <span>{formatCost(ride.preliminaryCost)}</span>}
-                </div>
-              </li>
-            ))}
-          </ul>
-          <h3>Reservas</h3>
-          {activity.data.reservations.length === 0 && <p>Todavía no has hecho ninguna reserva.</p>}
-          <ul className="cards">
-            {activity.data.reservations.map((reservation) => (
-              <li key={reservation.id} className="card">
-                <div>
-                  <strong>
-                    {formatDateTime(reservation.createdAt)} · vehículo{' '}
-                    {shortId(reservation.resourceId)}
-                  </strong>
-                  <span>{RESERVATION_LABEL[reservation.status]}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
+                  <div>
+                    <strong>
+                      {zoneName(ride.originZoneId)} →{' '}
+                      {ride.destinationZoneId ? zoneName(ride.destinationZoneId) : 'en curso'}
+                    </strong>
+                    <small>
+                      {formatDateTime(ride.startedAt)}
+                      {ride.durationSeconds != null && ` · ${formatDuration(ride.durationSeconds)}`} ·{' '}
+                      <code>{shortId(ride.resourceId)}</code>
+                    </small>
+                  </div>
+                  {ride.preliminaryCost && <b>{formatCost(ride.preliminaryCost)}</b>}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="card">
+            <h2>Reservas</h2>
+            {activity.data.reservations.length === 0 && <p>Todavía no has hecho ninguna reserva.</p>}
+            <ul className="rows">
+              {activity.data.reservations.map((reservation) => (
+                <li key={reservation.id}>
+                  <span className="symbol">
+                    <Icon name="reservation" />
+                  </span>
+                  <div>
+                    <strong>{zoneName(reservation.zoneId)}</strong>
+                    <small>
+                      {formatDateTime(reservation.createdAt)} ·{' '}
+                      <code>{shortId(reservation.resourceId)}</code>
+                    </small>
+                  </div>
+                  <span className={`badge ${reservation.status}`}>
+                    {RESERVATION_LABEL[reservation.status]}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
       )}
     </section>
   )

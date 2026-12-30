@@ -31,6 +31,10 @@ iniciar sesión, ver los vehículos libres, reservar, confirmar, cancelar, inici
 propios. Usa las APIs de Identidad, Disponibilidad, Reservas y Viajes. Cómo probarla:
 [probar-app-usuarios-en-local.md](../07-devops/probar-app-usuarios-en-local.md).
 
+Comparte colores, tipografía y piezas con la app de mantenimiento, para que se vean como un solo producto,
+pero se diseña primero para el móvil: las secciones van abajo, la reserva tiene cuenta atrás y el viaje,
+cronómetro. Sigue el modo claro u oscuro del sistema.
+
 La sesión dura lo que el token, 15 minutos, y se guarda en `sessionStorage`: aguanta una recarga y se
 pierde al cerrar la pestaña. Al caducar, la app pide la contraseña y vuelve a la pantalla donde estaba;
 el viaje en curso no se ve afectado.
