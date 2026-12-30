@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.UUID;
 
 record MaintenanceOrderResponse(UUID id, UUID resourceId, MaintenanceType type, MaintenanceReason reason,
-                                MaintenanceStatus status, UUID assigneeId, UUID returnZoneId, Instant createdAt,
-                                Instant withdrawnAt, Instant closedAt, List<TaskResponse> tasks) {
+                                UUID incidentId, MaintenanceStatus status, UUID assigneeId, UUID returnZoneId,
+                                Instant createdAt, Instant withdrawnAt, Instant closedAt, List<TaskResponse> tasks) {
 
     record TaskResponse(UUID id, MaintenanceType type, Instant startedAt, Instant finishedAt, UUID performedBy,
                         String notes) {
@@ -25,9 +25,10 @@ record MaintenanceOrderResponse(UUID id, UUID resourceId, MaintenanceType type, 
     }
 
     static MaintenanceOrderResponse from(MaintenanceOrder order) {
-        return new MaintenanceOrderResponse(order.id(), order.resourceId(), order.type(), order.reason(), order.status(),
-                order.assignee().map(UserId::value).orElse(null), order.returnZoneId().orElse(null), order.createdAt(),
-                order.withdrawnAt().orElse(null), order.closedAt().orElse(null),
+        return new MaintenanceOrderResponse(order.id(), order.resourceId(), order.type(), order.reason(),
+                order.incidentId().orElse(null), order.status(), order.assignee().map(UserId::value).orElse(null),
+                order.returnZoneId().orElse(null), order.createdAt(), order.withdrawnAt().orElse(null),
+                order.closedAt().orElse(null),
                 order.tasks().stream().map(TaskResponse::from).toList());
     }
 }

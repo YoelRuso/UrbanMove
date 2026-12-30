@@ -18,7 +18,7 @@ import java.util.UUID;
 
 /**
  * Envuelve cada caso de uso en una transacción. Así la aplicación sigue en Java puro, y la orden, sus tareas y el
- * evento en el outbox se guardan juntos o no se guarda nada.
+ * evento en el outbox se guardan juntos o no se guarda nada. La consulta a Disponibilidad queda fuera.
  */
 class TransactionalMaintenanceUseCases implements MaintenanceUseCases, MaintenanceNeedHandler {
 
@@ -61,6 +61,7 @@ class TransactionalMaintenanceUseCases implements MaintenanceUseCases, Maintenan
 
     @Override
     public MaintenanceOrder withdraw(UUID id, Requester requester) {
+        delegate.requireWithdrawable(id, requester);
         return tx.execute(status -> delegate.withdraw(id, requester));
     }
 

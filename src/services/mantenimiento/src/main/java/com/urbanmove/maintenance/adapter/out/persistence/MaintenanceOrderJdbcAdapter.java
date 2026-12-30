@@ -27,8 +27,8 @@ import java.util.stream.Collectors;
 class MaintenanceOrderJdbcAdapter implements MaintenanceOrderRepository {
 
     private static final String SELECT = """
-            SELECT id, resource_id, type, reason, status, assignee_id, return_zone_id, created_at, withdrawn_at,
-                   closed_at, version
+            SELECT id, resource_id, type, reason, incident_id, status, assignee_id, return_zone_id, created_at,
+                   withdrawn_at, closed_at, version
               FROM maintenance_order
             """;
     // Los filtros opcionales se resuelven en SQL con "parámetro nulo = sin filtro".
@@ -48,14 +48,16 @@ class MaintenanceOrderJdbcAdapter implements MaintenanceOrderRepository {
         // ON CONFLICT DO NOTHING: si el recurso ya tiene una orden activa, devuelve 0 filas sin abortar la
         // transacción, y la aplicación decide qué hacer.
         return jdbc.sql("""
-                        INSERT INTO maintenance_order (id, resource_id, type, reason, status, created_at, version)
-                        VALUES (:id, :resource, :type, :reason, :status, :createdAt, :version)
+                        INSERT INTO maintenance_order (id, resource_id, type, reason, incident_id, status, created_at,
+                                                       version)
+                        VALUES (:id, :resource, :type, :reason, :incident, :status, :createdAt, :version)
                         ON CONFLICT DO NOTHING
                         """)
                 .param("id", order.id())
                 .param("resource", order.resourceId())
                 .param("type", order.type().name())
                 .param("reason", order.reason().name())
+                .param("incident", order.incidentId().orElse(null))
                 .param("status", order.status().name())
                 .param("createdAt", Timestamp.from(order.createdAt()))
                 .param("version", order.version())
@@ -162,8 +164,9 @@ class MaintenanceOrderJdbcAdapter implements MaintenanceOrderRepository {
 
     /** Fila de la orden, a la que le faltan las tareas. */
     private record OrderRow(UUID id, UUID resourceId, MaintenanceType type, MaintenanceReason reason,
-                            MaintenanceStatus status, Optional<UserId> assignee, Optional<UUID> returnZoneId,
-                            Instant createdAt, Optional<Instant> withdrawnAt, Optional<Instant> closedAt, int version) {
+                            Optional<UUID> incidentId, MaintenanceStatus status, Optional<UserId> assignee,
+                            Optional<UUID> returnZoneId, Instant createdAt, Optional<Instant> withdrawnAt,
+                            Optional<Instant> closedAt, int version) {
 
         static OrderRow of(ResultSet rs) throws SQLException {
             return new OrderRow(
@@ -171,6 +174,7 @@ class MaintenanceOrderJdbcAdapter implements MaintenanceOrderRepository {
                     rs.getObject("resource_id", UUID.class),
                     MaintenanceType.valueOf(rs.getString("type")),
                     MaintenanceReason.valueOf(rs.getString("reason")),
+                    Optional.ofNullable(rs.getObject("incident_id", UUID.class)),
                     MaintenanceStatus.valueOf(rs.getString("status")),
                     Optional.ofNullable(rs.getObject("assignee_id", UUID.class)).map(UserId::new),
                     Optional.ofNullable(rs.getObject("return_zone_id", UUID.class)),
@@ -181,8 +185,8 @@ class MaintenanceOrderJdbcAdapter implements MaintenanceOrderRepository {
         }
 
         MaintenanceOrder toDomain(List<MaintenanceTask> tasks) {
-            return new MaintenanceOrder(id, resourceId, type, reason, status, assignee, returnZoneId, createdAt,
-                    withdrawnAt, closedAt, tasks, version);
+            return new MaintenanceOrder(id, resourceId, type, reason, incidentId, status, assignee, returnZoneId,
+                    createdAt, withdrawnAt, closedAt, tasks, version);
         }
     }
 }

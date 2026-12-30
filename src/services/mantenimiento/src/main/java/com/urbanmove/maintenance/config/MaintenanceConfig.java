@@ -5,6 +5,7 @@ import com.urbanmove.maintenance.application.port.out.EventPublisher;
 import com.urbanmove.maintenance.application.port.out.IdempotencyKeys;
 import com.urbanmove.maintenance.application.port.out.MaintenanceOrderRepository;
 import com.urbanmove.maintenance.application.port.out.ProcessedEvents;
+import com.urbanmove.maintenance.application.port.out.VehicleStates;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.binder.MeterBinder;
 import org.springframework.context.annotation.Bean;
@@ -24,11 +25,12 @@ class MaintenanceConfig {
     TransactionalMaintenanceUseCases maintenanceUseCases(MaintenanceOrderRepository orders,
                                                          IdempotencyKeys idempotencyKeys,
                                                          ProcessedEvents processedEvents, EventPublisher events,
-                                                         Clock clock, PlatformTransactionManager txManager) {
+                                                         VehicleStates vehicles, Clock clock,
+                                                         PlatformTransactionManager txManager) {
         TransactionTemplate readOnly = new TransactionTemplate(txManager);
         readOnly.setReadOnly(true);
         return new TransactionalMaintenanceUseCases(
-                new MaintenanceService(orders, idempotencyKeys, processedEvents, events, clock),
+                new MaintenanceService(orders, idempotencyKeys, processedEvents, events, vehicles, clock),
                 new TransactionTemplate(txManager), readOnly);
     }
 

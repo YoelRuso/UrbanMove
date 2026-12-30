@@ -1,5 +1,6 @@
 package com.urbanmove.maintenance.adapter.in.rest;
 
+import com.urbanmove.maintenance.application.AvailabilityUnreachableException;
 import com.urbanmove.maintenance.application.ConflictException;
 import com.urbanmove.maintenance.application.ForbiddenException;
 import com.urbanmove.maintenance.application.InvalidRequestException;
@@ -37,6 +38,11 @@ class RestExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handle(IdentityUnreachableException e) {
         LOG.warn("IDENTITY_UNREACHABLE: {}", e.getCause().getMessage());
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "IDENTITY_UNREACHABLE", e);
+    }
+
+    @ExceptionHandler
+    ProblemDetail handle(AvailabilityUnreachableException e) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "AVAILABILITY_UNREACHABLE", e);
     }
 
     @ExceptionHandler

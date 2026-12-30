@@ -1,6 +1,6 @@
 package com.urbanmove.maintenance.adapter.in.rest;
 
-import com.urbanmove.maintenance.TestTokens;
+import com.urbanmove.maintenance.FakeIdentity;
 import com.urbanmove.maintenance.application.port.in.Requester;
 import com.urbanmove.maintenance.application.port.in.Role;
 import org.junit.jupiter.api.Test;
@@ -18,11 +18,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** Quién hace la petición: JWT de Identidad y, solo si se activa, las cabeceras de desarrollo. */
 class RequesterResolverTest {
 
+    private static final FakeIdentity IDENTITY = new FakeIdentity();
     private static final UUID USER = UUID.randomUUID();
 
     private static RequesterResolver resolver(String jwksUri, boolean devHeaders) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwksUri).build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(TestTokens.ISSUER));
+        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(FakeIdentity.ISSUER));
         return new RequesterResolver(decoder, devHeaders);
     }
 
@@ -41,8 +42,8 @@ class RequesterResolverTest {
 
     @Test
     void readsUserAndRolesFromAValidToken() {
-        Requester requester = resolver(TestTokens.jwksUri(), false)
-                .resolve(withToken(TestTokens.bearer(USER, "USER", "MAINTENANCE")));
+        Requester requester = resolver(IDENTITY.jwksUri(), false)
+                .resolve(withToken(IDENTITY.bearer(USER, "USER", "MAINTENANCE")));
 
         assertThat(requester.userId().value()).isEqualTo(USER);
         assertThat(requester.roles()).containsExactlyInAnyOrder(Role.USER, Role.MAINTENANCE);
@@ -50,10 +51,10 @@ class RequesterResolverTest {
 
     @Test
     void rejectsExpiredForgedAndForeignTokens() {
-        RequesterResolver resolver = resolver(TestTokens.jwksUri(), true);
+        RequesterResolver resolver = resolver(IDENTITY.jwksUri(), true);
 
-        for (String token : new String[] {TestTokens.expired(USER, "ADMIN"), TestTokens.forged(USER, "ADMIN"),
-                TestTokens.fromOtherIssuer(USER, "ADMIN"), TestTokens.bearer(USER, "BOSS"), "Bearer nonsense"}) {
+        for (String token : new String[] {IDENTITY.expired(USER, "ADMIN"), IDENTITY.forged(USER, "ADMIN"),
+                IDENTITY.fromOtherIssuer(USER, "ADMIN"), IDENTITY.bearer(USER, "BOSS"), "Bearer nonsense"}) {
             assertThatThrownBy(() -> resolver.resolve(withToken(token))).isInstanceOf(UnauthenticatedException.class);
         }
     }
@@ -62,7 +63,7 @@ class RequesterResolverTest {
     void anUnreachableIdentityIsNotTheCallersFault() {
         RequesterResolver resolver = resolver("http://localhost:1/jwks.json", false);
 
-        assertThatThrownBy(() -> resolver.resolve(withToken(TestTokens.bearer(USER, "ADMIN"))))
+        assertThatThrownBy(() -> resolver.resolve(withToken(IDENTITY.bearer(USER, "ADMIN"))))
                 .isInstanceOf(IdentityUnreachableException.class);
     }
 
@@ -70,16 +71,16 @@ class RequesterResolverTest {
     void devHeadersOnlyWorkWhenEnabled() {
         MockHttpServletRequest request = withDevHeaders(USER.toString(), "MAINTENANCE, ADMIN");
 
-        assertThat(resolver(TestTokens.jwksUri(), true).resolve(request).roles())
+        assertThat(resolver(IDENTITY.jwksUri(), true).resolve(request).roles())
                 .containsExactlyInAnyOrder(Role.MAINTENANCE, Role.ADMIN);
-        assertThatThrownBy(() -> resolver(TestTokens.jwksUri(), false).resolve(request))
+        assertThatThrownBy(() -> resolver(IDENTITY.jwksUri(), false).resolve(request))
                 .isInstanceOf(UnauthenticatedException.class);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"not-a-uuid", ""})
     void rejectsInvalidDevHeaders(String user) {
-        assertThatThrownBy(() -> resolver(TestTokens.jwksUri(), true).resolve(withDevHeaders(user, "ADMIN")))
+        assertThatThrownBy(() -> resolver(IDENTITY.jwksUri(), true).resolve(withDevHeaders(user, "ADMIN")))
                 .isInstanceOf(UnauthenticatedException.class);
     }
 }

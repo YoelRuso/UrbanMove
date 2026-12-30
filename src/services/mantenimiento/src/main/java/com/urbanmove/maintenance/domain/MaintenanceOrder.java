@@ -23,11 +23,12 @@ import java.util.UUID;
  * la base, para que dos cambios simultáneos no se pisen.
  */
 public record MaintenanceOrder(UUID id, UUID resourceId, MaintenanceType type, MaintenanceReason reason,
-                               MaintenanceStatus status, Optional<UserId> assignee, Optional<UUID> returnZoneId,
-                               Instant createdAt, Optional<Instant> withdrawnAt, Optional<Instant> closedAt,
-                               List<MaintenanceTask> tasks, int version) {
+                               Optional<UUID> incidentId, MaintenanceStatus status, Optional<UserId> assignee,
+                               Optional<UUID> returnZoneId, Instant createdAt, Optional<Instant> withdrawnAt,
+                               Optional<Instant> closedAt, List<MaintenanceTask> tasks, int version) {
 
     public static final String ORDER_CREATED = "MaintenanceOrderCreated";
+    public static final String ORDER_CANCELLED = "MaintenanceOrderCancelled";
     public static final String VEHICLE_WITHDRAWN = "VehicleWithdrawnForMaintenance";
     public static final String TASK_STARTED = "MaintenanceTaskStarted";
     public static final String TASK_FINISHED = "MaintenanceTaskFinished";
@@ -38,6 +39,7 @@ public record MaintenanceOrder(UUID id, UUID resourceId, MaintenanceType type, M
         Objects.requireNonNull(resourceId, "resourceId");
         Objects.requireNonNull(type, "type");
         Objects.requireNonNull(reason, "reason");
+        Objects.requireNonNull(incidentId, "incidentId");
         Objects.requireNonNull(status, "status");
         Objects.requireNonNull(assignee, "assignee");
         Objects.requireNonNull(returnZoneId, "returnZoneId");
@@ -47,15 +49,16 @@ public record MaintenanceOrder(UUID id, UUID resourceId, MaintenanceType type, M
         tasks = List.copyOf(tasks);
     }
 
-    public static MaintenanceOrder open(UUID resourceId, MaintenanceType type, MaintenanceReason reason, Instant now) {
-        return new MaintenanceOrder(UUID.randomUUID(), resourceId, type, reason, MaintenanceStatus.OPEN,
+    public static MaintenanceOrder open(UUID resourceId, MaintenanceType type, MaintenanceReason reason,
+                                        Optional<UUID> incidentId, Instant now) {
+        return new MaintenanceOrder(UUID.randomUUID(), resourceId, type, reason, incidentId, MaintenanceStatus.OPEN,
                 Optional.empty(), Optional.empty(), now, Optional.empty(), Optional.empty(), List.of(), 0);
     }
 
     /** Como estaba al crearla: repetir la petición de alta devuelve esto aunque la orden haya avanzado. */
     public MaintenanceOrder asCreated() {
-        return new MaintenanceOrder(id, resourceId, type, reason, MaintenanceStatus.OPEN, Optional.empty(),
-                Optional.empty(), createdAt, Optional.empty(), Optional.empty(), List.of(), 0);
+        return new MaintenanceOrder(id, resourceId, type, reason, incidentId, MaintenanceStatus.OPEN,
+                Optional.empty(), Optional.empty(), createdAt, Optional.empty(), Optional.empty(), List.of(), 0);
     }
 
     /** Asigna o reasigna la orden mientras esté activa. */
@@ -63,14 +66,14 @@ public record MaintenanceOrder(UUID id, UUID resourceId, MaintenanceType type, M
         if (status != MaintenanceStatus.OPEN && status != MaintenanceStatus.IN_PROGRESS) {
             throw invalidState("assign");
         }
-        return new MaintenanceOrder(id, resourceId, type, reason, status, Optional.of(worker), returnZoneId, createdAt,
-                withdrawnAt, closedAt, tasks, version);
+        return new MaintenanceOrder(id, resourceId, type, reason, incidentId, status, Optional.of(worker), returnZoneId,
+                createdAt, withdrawnAt, closedAt, tasks, version);
     }
 
     /** El recurso sale de la calle. Si nadie tenía la orden, pasa a ser de quien lo retira. */
     public MaintenanceOrder withdraw(UserId worker, Instant now) {
         require(MaintenanceStatus.OPEN, "withdraw");
-        return new MaintenanceOrder(id, resourceId, type, reason, MaintenanceStatus.IN_PROGRESS,
+        return new MaintenanceOrder(id, resourceId, type, reason, incidentId, MaintenanceStatus.IN_PROGRESS,
                 Optional.of(assignee.orElse(worker)), returnZoneId, createdAt, Optional.of(now), closedAt, tasks, version);
     }
 
@@ -99,21 +102,27 @@ public record MaintenanceOrder(UUID id, UUID resourceId, MaintenanceType type, M
         if (tasks.isEmpty()) {
             throw new MaintenanceRuleException(Rule.NO_FINISHED_TASK, "Order " + id + " has no finished task");
         }
-        return new MaintenanceOrder(id, resourceId, type, reason, MaintenanceStatus.COMPLETED, assignee,
+        return new MaintenanceOrder(id, resourceId, type, reason, incidentId, MaintenanceStatus.COMPLETED, assignee,
                 Optional.of(zoneId), createdAt, withdrawnAt, Optional.of(now), tasks, version);
     }
 
     public MaintenanceOrder cancel(Instant now) {
         require(MaintenanceStatus.OPEN, "cancel");
-        return new MaintenanceOrder(id, resourceId, type, reason, MaintenanceStatus.CANCELLED, assignee, returnZoneId,
-                createdAt, withdrawnAt, Optional.of(now), tasks, version);
+        return new MaintenanceOrder(id, resourceId, type, reason, incidentId, MaintenanceStatus.CANCELLED, assignee,
+                returnZoneId, createdAt, withdrawnAt, Optional.of(now), tasks, version);
     }
 
     public DomainEvent createdEvent() {
         Map<String, Object> payload = basePayload();
         payload.put("type", type);
         payload.put("reason", reason);
+        incidentId.ifPresent(incident -> payload.put("incidentId", incident));
         return new DomainEvent(ORDER_CREATED, id, createdAt, payload);
+    }
+
+    /** Disponibilidad y la Lambda de detección lo necesitan para olvidar el aviso que abrió la orden. */
+    public DomainEvent cancelledEvent() {
+        return new DomainEvent(ORDER_CANCELLED, id, closedAt.orElseThrow(), basePayload());
     }
 
     public DomainEvent withdrawnEvent() {
@@ -145,8 +154,8 @@ public record MaintenanceOrder(UUID id, UUID resourceId, MaintenanceType type, M
     }
 
     private MaintenanceOrder withTasks(List<MaintenanceTask> updated) {
-        return new MaintenanceOrder(id, resourceId, type, reason, status, assignee, returnZoneId, createdAt, withdrawnAt,
-                closedAt, updated, version);
+        return new MaintenanceOrder(id, resourceId, type, reason, incidentId, status, assignee, returnZoneId, createdAt,
+                withdrawnAt, closedAt, updated, version);
     }
 
     private void requireNoRunningTask() {

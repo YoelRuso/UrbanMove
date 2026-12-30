@@ -19,7 +19,8 @@ class MaintenanceOrderTest {
     private static final UUID ZONE = UUID.randomUUID();
 
     private final MaintenanceOrder open =
-            MaintenanceOrder.open(UUID.randomUUID(), MaintenanceType.REPAIR, MaintenanceReason.BREAKDOWN, NOW);
+            MaintenanceOrder.open(UUID.randomUUID(), MaintenanceType.REPAIR, MaintenanceReason.BREAKDOWN,
+                    Optional.empty(), NOW);
 
     private static MaintenanceOrder finishRunning(MaintenanceOrder order, Instant at) {
         return order.finishTask(order.tasks().getLast().id(), Optional.of("done"), at);

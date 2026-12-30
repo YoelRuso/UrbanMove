@@ -5,6 +5,8 @@ import com.urbanmove.maintenance.adapter.in.events.EventConsumer;
 import com.urbanmove.maintenance.contract.Contracts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -34,6 +36,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(TestcontainersConfiguration.class)
 class MaintenanceFlowIntegrationTest {
 
+    private static final FakeIdentity IDENTITY = new FakeIdentity();
+    private static final FakeAvailability AVAILABILITY = new FakeAvailability();
     private static final String PATH = "/api/v1/maintenance-orders";
     private static final UUID WORKER = UUID.randomUUID();
     private static final String ZONE = "11112222-3333-4444-5555-666677778888";
@@ -49,16 +53,18 @@ class MaintenanceFlowIntegrationTest {
 
     @DynamicPropertySource
     static void identity(DynamicPropertyRegistry registry) {
-        registry.add("urbanmove.auth.jwks-uri", TestTokens::jwksUri);
+        registry.add("urbanmove.auth.jwks-uri", IDENTITY::jwksUri);
+        registry.add("urbanmove.availability.base-url", AVAILABILITY::baseUrl);
     }
 
     @BeforeEach
     void clean() {
+        AVAILABILITY.answer("AVAILABLE");
         jdbc.sql("TRUNCATE maintenance_order, maintenance_task, idempotency_key, processed_event, outbox").update();
     }
 
     private static String worker() {
-        return TestTokens.bearer(WORKER, "MAINTENANCE");
+        return IDENTITY.bearer(WORKER, "MAINTENANCE");
     }
 
     private MvcTestResult post(String path, String body) {
@@ -175,6 +181,73 @@ class MaintenanceFlowIntegrationTest {
     }
 
     @Test
+    void theSameKeyWithOtherDataIsAConflict() {
+        UUID resource = UUID.randomUUID();
+        ok(post(PATH, openRequest(resource), worker(), "same"), 201, "OPEN");
+
+        assertProblem(post(PATH, openRequest(UUID.randomUUID()), worker(), "same"), 409, "IDEMPOTENCY_KEY_CONFLICT");
+        assertProblem(post(PATH, openRequest(resource).replace("RECHARGE", "REPAIR"), worker(), "same"), 409,
+                "IDEMPOTENCY_KEY_CONFLICT");
+        assertThat(outboxTypes()).containsExactly("MaintenanceOrderCreated");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"RESERVED", "IN_USE", "WITHDRAWN", "SOMETHING_NEW"})
+    void aBusyVehicleIsNotWithdrawn(String state) {
+        String order = PATH + "/" + open(UUID.randomUUID());
+        AVAILABILITY.answer(state);
+
+        assertProblem(post(order + "/withdraw", ""), 409, "RESOURCE_BUSY");
+
+        ok(get(order), 200, "OPEN");
+        assertThat(outboxTypes()).containsExactly("MaintenanceOrderCreated");
+        assertThat(AVAILABILITY.authorization()).as("pregunta con el token del operario").startsWith("Bearer ");
+        AVAILABILITY.answer("LOW_BATTERY");
+        ok(post(order + "/withdraw", ""), 200, "IN_PROGRESS");
+    }
+
+    @Test
+    void withoutAnAnswerFromAvailabilityTheOrderStaysOpen() {
+        String order = PATH + "/" + open(UUID.randomUUID());
+
+        AVAILABILITY.fail(404);
+        assertProblem(post(order + "/withdraw", ""), 404, "RESOURCE_NOT_FOUND");
+        AVAILABILITY.fail(500);
+        assertProblem(post(order + "/withdraw", ""), 503, "AVAILABILITY_UNREACHABLE");
+        assertThat(AVAILABILITY.requests()).as("reintenta dos veces").isEqualTo(3);
+
+        ok(get(order), 200, "OPEN");
+        assertThat(outboxTypes()).containsExactly("MaintenanceOrderCreated");
+        AVAILABILITY.answer("AVAILABLE");
+        ok(post(order + "/withdraw", ""), 200, "IN_PROGRESS");
+        assertProblem(post(order + "/withdraw", ""), 409, "INVALID_STATE");
+        assertThat(AVAILABILITY.requests()).as("no pregunta si la orden ya no está abierta").isEqualTo(1);
+    }
+
+    @Test
+    void cancellingTellsTheOthers() {
+        String id = open(UUID.randomUUID());
+
+        ok(post(PATH + "/" + id + "/cancel", ""), 200, "CANCELLED");
+
+        assertThat(outboxTypes()).containsExactly("MaintenanceOrderCreated", "MaintenanceOrderCancelled");
+        assertThat(jdbc.sql("SELECT envelope -> 'payload' ->> 'maintenanceOrderId' FROM outbox "
+                + "WHERE type = 'MaintenanceOrderCancelled'").query(String.class).single()).isEqualTo(id);
+    }
+
+    @Test
+    void anOrderRemembersTheIncidentThatCausedIt() {
+        String required = Contracts.eventExample("MaintenanceRequired");
+        String incident = JsonPath.read(required, "$.payload.incidentId");
+        consumer.consume(required);
+
+        assertThat((String) JsonPath.read(body(get(PATH)), "$.items[0].incidentId")).isEqualTo(incident);
+        assertThat(jdbc.sql("SELECT envelope -> 'payload' ->> 'incidentId' FROM outbox").query(String.class).single())
+                .isEqualTo(incident);
+        assertThat(outboxTypes()).containsExactly("MaintenanceOrderCreated");
+    }
+
+    @Test
     void explainsWhyAnOperationIsNotPossible() {
         String order = PATH + "/" + open(UUID.randomUUID());
         String zone = "{\"zoneId\":\"" + ZONE + "\"}";
@@ -195,7 +268,7 @@ class MaintenanceFlowIntegrationTest {
     @Test
     void onlyMaintenanceStaffCanUseIt() {
         String order = PATH + "/" + open(UUID.randomUUID());
-        String user = TestTokens.bearer(UUID.randomUUID(), "USER");
+        String user = IDENTITY.bearer(UUID.randomUUID(), "USER");
 
         assertProblem(mvc.get().uri(PATH).exchange(), 401, "UNAUTHENTICATED");
         assertProblem(post(PATH, openRequest(UUID.randomUUID()), user, "k"), 403, "FORBIDDEN");

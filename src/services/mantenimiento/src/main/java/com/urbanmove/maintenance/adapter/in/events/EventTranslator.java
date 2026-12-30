@@ -38,8 +38,7 @@ class EventTranslator {
         }
         String eventType = text(root, "eventType");
         UUID eventId = uuid(root, "eventId");
-        Optional<UUID> correlationId = root.hasNonNull("correlationId")
-                ? Optional.of(uuid(root, "correlationId")) : Optional.empty();
+        Optional<UUID> correlationId = optionalUuid(root, "correlationId");
         int version = root.path("schemaVersion").asInt(-1);
         if (version != SUPPORTED_SCHEMA_VERSION) {
             throw new UnsupportedEventException(eventType + " has unsupported schemaVersion " + version);
@@ -54,7 +53,8 @@ class EventTranslator {
             default -> Optional.empty();
         };
         return new Translated(eventType, eventId, correlationId,
-                reason.map(r -> new MaintenanceNeed(eventId, eventType, uuid(payload, "resourceId"), r)));
+                reason.map(r -> new MaintenanceNeed(eventId, eventType, uuid(payload, "resourceId"), r,
+                        optionalUuid(payload, "incidentId"))));
     }
 
     /** El contrato solo admite estos dos motivos: la batería baja tiene su propio evento. */
@@ -65,6 +65,10 @@ class EventTranslator {
             case "EXCESSIVE_USE" -> MaintenanceReason.EXCESSIVE_USE;
             default -> throw new UnsupportedEventException("Unknown reason " + value);
         };
+    }
+
+    private static Optional<UUID> optionalUuid(JsonNode node, String field) {
+        return node.hasNonNull(field) ? Optional.of(uuid(node, field)) : Optional.empty();
     }
 
     private static UUID uuid(JsonNode node, String field) {
