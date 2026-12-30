@@ -90,8 +90,6 @@ PostgreSQL, con una base de datos propia ([acuerdos.md](../10-equipo/acuerdos.md
 - Estados, API y eventos decididos por Oussama, como responsable, el 29 de diciembre de 2026.
 - Diagrama de secuencia (§4.2) en
   [flujo-analitica-y-recolocacion.md](../09-flujos/flujo-analitica-y-recolocacion.md).
-- Falta: que Disponibilidad consuma `VehicleRelocated`. Hasta entonces, un recurso movido sigue en su zona
-  antigua en la búsqueda ([propuesta-operaciones.md](../10-equipo/propuesta-operaciones.md)).
 
 ## 10. Relacionado
 

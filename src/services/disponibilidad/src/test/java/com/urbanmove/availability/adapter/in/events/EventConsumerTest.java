@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.urbanmove.availability.application.ResourceNotFoundException;
+import com.urbanmove.availability.application.port.in.EventOutcome;
 import com.urbanmove.availability.application.port.in.ResourceEventHandler;
 import com.urbanmove.availability.config.CorrelationId;
 import com.urbanmove.availability.contract.Contracts;
@@ -63,7 +64,7 @@ class EventConsumerTest {
 
     @Test
     void anAppliedEventIsLoggedWithTheCorrelationId() {
-        consumer(event -> true).consume(Contracts.eventExample("VehicleReserved"));
+        consumer(event -> EventOutcome.APPLIED).consume(Contracts.eventExample("VehicleReserved"));
 
         ILoggingEvent line = logs.list.getLast();
         assertThat(line.getFormattedMessage()).startsWith("Applied VehicleReserved");
@@ -71,8 +72,16 @@ class EventConsumerTest {
     }
 
     @Test
+    void anEventThatDoesNotAffectTheResourceIsNotLoggedAsApplied() {
+        consumer(event -> EventOutcome.IGNORED).consume(Contracts.eventExample("VehicleBatteryLow"));
+
+        assertThat(logs.list.getLast().getFormattedMessage())
+                .startsWith("Ignored in the current state VehicleBatteryLow");
+    }
+
+    @Test
     void aMessageThatIsNotAnEnvelopeIsLoggedAndRethrown() {
-        assertThatThrownBy(() -> consumer(event -> true).consume("not json"))
+        assertThatThrownBy(() -> consumer(event -> EventOutcome.APPLIED).consume("not json"))
                 .isInstanceOf(UnsupportedEventException.class);
 
         assertThat(logs.list.getLast().getLevel()).isEqualTo(Level.WARN);

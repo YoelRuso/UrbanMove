@@ -1,5 +1,6 @@
 package com.urbanmove.availability.application;
 
+import com.urbanmove.availability.application.port.in.EventOutcome;
 import com.urbanmove.availability.application.port.in.PageQuery;
 import com.urbanmove.availability.application.port.in.PageResult;
 import com.urbanmove.availability.application.port.in.Requester;
@@ -7,6 +8,7 @@ import com.urbanmove.availability.application.port.in.ReservableFilter;
 import com.urbanmove.availability.application.port.in.ResourceEvent;
 import com.urbanmove.availability.application.port.in.Role;
 import com.urbanmove.availability.domain.InvalidTransitionException;
+import com.urbanmove.availability.domain.MaintenanceTaskType;
 import com.urbanmove.availability.domain.Resource;
 import com.urbanmove.availability.domain.ResourceId;
 import com.urbanmove.availability.domain.ResourceState;
@@ -72,13 +74,46 @@ class AvailabilityServiceTest {
     }
 
     @Test
+    void aResourceWithdrawnWhileReservedStaysInTheWorkshopWhenTheReservationExpires() {
+        ZoneId destination = new ZoneId(UUID.randomUUID());
+        purchase(bike, ResourceType.BIKE, ZONE);
+        service.handle(new ResourceEvent.VehicleReserved(UUID.randomUUID(), bike));
+        service.handle(new ResourceEvent.VehicleWithdrawnForMaintenance(UUID.randomUUID(), bike));
+
+        ResourceEvent expired = new ResourceEvent.ReservationExpired(UUID.randomUUID(), bike);
+        assertThat(service.handle(expired)).isEqualTo(EventOutcome.IGNORED);
+        assertThat(service.handle(expired)).as("ignorado una vez, no se vuelve a tratar")
+                .isEqualTo(EventOutcome.DUPLICATE);
+        assertThat(service.get(bike, USER).state()).isEqualTo(ResourceState.WITHDRAWN);
+
+        service.handle(new ResourceEvent.MaintenanceTaskStarted(UUID.randomUUID(), bike, MaintenanceTaskType.REPAIR));
+        service.handle(new ResourceEvent.MaintenanceTaskFinished(UUID.randomUUID(), bike));
+        service.handle(new ResourceEvent.VehicleReturnedToService(UUID.randomUUID(), bike, destination));
+        assertThat(service.get(bike, USER).isReservable()).isTrue();
+        assertThat(service.get(bike, USER).zone()).isEqualTo(destination);
+    }
+
+    @Test
+    void lowBatteryStopsBeingReservableUntilTheOrderIsCancelled() {
+        purchase(bike, ResourceType.BIKE, ZONE);
+        service.handle(new ResourceEvent.VehicleBatteryLow(UUID.randomUUID(), bike, NOW));
+        assertThat(service.listReservable(ReservableFilter.none(), new PageQuery(0, 20), USER).items()).isEmpty();
+
+        service.handle(new ResourceEvent.VehicleRelocated(UUID.randomUUID(), bike, ZONE));
+        assertThat(service.handle(new ResourceEvent.MaintenanceOrderCancelled(UUID.randomUUID(), bike,
+                NOW.minusSeconds(1)))).as("de una orden anterior").isEqualTo(EventOutcome.IGNORED);
+        service.handle(new ResourceEvent.MaintenanceOrderCancelled(UUID.randomUUID(), bike, NOW.plusSeconds(1)));
+        assertThat(service.get(bike, USER).isReservable()).isTrue();
+    }
+
+    @Test
     void aRepeatedEventIsDiscardedWithoutApplyingItTwice() {
         purchase(bike, ResourceType.BIKE, ZONE);
         ResourceEvent reserved = new ResourceEvent.VehicleReserved(UUID.randomUUID(), bike);
 
-        assertThat(service.handle(reserved)).isTrue();
+        assertThat(service.handle(reserved)).isEqualTo(EventOutcome.APPLIED);
         // Aplicarlo otra vez fallaría (RESERVED a RESERVED); al ser repetido, se descarta sin error.
-        assertThat(service.handle(reserved)).isFalse();
+        assertThat(service.handle(reserved)).isEqualTo(EventOutcome.DUPLICATE);
         assertThat(service.get(bike, USER).state()).isEqualTo(ResourceState.RESERVED);
     }
 

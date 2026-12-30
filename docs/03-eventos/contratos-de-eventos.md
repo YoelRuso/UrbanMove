@@ -108,8 +108,7 @@ Siete eventos más y cinco campos opcionales están propuestos en
 ## Fuera de la versión 1
 
 - Un evento de confirmación de reserva: no existe en el catálogo y nadie lo consume.
-- La baja definitiva del recurso (`RETIRED`) y las transiciones `CHARGING`, `REPAIRING` y
-  `READY_FOR_SERVICE`: siguen abiertas hasta que se implemente Mantenimiento.
+- La baja definitiva del recurso (`RETIRED`): sigue sin evento.
 - El orden por recurso (FIFO): se decide solo si un flujo lo necesita.
 
 ## Sin comprobar

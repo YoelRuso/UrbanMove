@@ -25,8 +25,9 @@ responsable de validarla** (§5).
 
 ## Transiciones
 
-Las filas con evento se deducen del "uso esperado" de los eventos de §6. Las demás no tienen
-evento en el enunciado.
+Las del flujo de usuario se deducen del "uso esperado" de los eventos de §6. Las de mantenimiento,
+batería y recolocación salen de [propuesta-operaciones.md](../10-equipo/propuesta-operaciones.md) y las
+acepta Joel, responsable de Disponibilidad. Las valida todas Disponibilidad.
 
 | Desde | Hacia | Evento | Servicio que valida |
 |---|---|---|---|
@@ -36,23 +37,28 @@ evento en el enunciado.
 | `RESERVED` | `AVAILABLE` | `ReservationExpired` | Disponibilidad |
 | `RESERVED` | `IN_USE` | `RideStarted` | Disponibilidad |
 | `AVAILABLE` | `IN_USE` | `RideStarted` (inicio sin reserva, §3.1) | Disponibilidad |
-| `IN_USE` | `AVAILABLE` (primer corte) | `RideFinished` ("liberación o cambio de estado del recurso") | Disponibilidad |
-| PENDIENTE | `LOW_BATTERY` | `VehicleBatteryLow` | Disponibilidad |
-| PENDIENTE | `WITHDRAWN` | `VehicleWithdrawnForMaintenance` | Disponibilidad |
-| PENDIENTE | `AVAILABLE` | `VehicleReturnedToService` | Disponibilidad |
-| `WITHDRAWN` | `CHARGING` | PENDIENTE | Disponibilidad |
-| `WITHDRAWN` | `REPAIRING` | PENDIENTE | Disponibilidad |
-| PENDIENTE | `READY_FOR_SERVICE` | PENDIENTE | Disponibilidad |
+| `IN_USE` | `AVAILABLE`, en la zona de destino | `RideFinished` ("liberación o cambio de estado del recurso") | Disponibilidad |
+| `AVAILABLE` | `LOW_BATTERY` | `VehicleBatteryLow` | Disponibilidad |
+| `LOW_BATTERY` | `AVAILABLE` | `MaintenanceOrderCancelled` | Disponibilidad |
+| `AVAILABLE`, `LOW_BATTERY`, `RESERVED` | `WITHDRAWN` | `VehicleWithdrawnForMaintenance` | Disponibilidad |
+| `WITHDRAWN`, `READY_FOR_SERVICE` | `CHARGING` | `MaintenanceTaskStarted` con `RECHARGE` | Disponibilidad |
+| `WITHDRAWN`, `READY_FOR_SERVICE` | `REPAIRING` | `MaintenanceTaskStarted` con `REPAIR` o `INSPECTION` | Disponibilidad |
+| `CHARGING`, `REPAIRING` | `READY_FOR_SERVICE` | `MaintenanceTaskFinished` | Disponibilidad |
+| `READY_FOR_SERVICE` | `AVAILABLE`, en `zoneId` | `VehicleReturnedToService` | Disponibilidad |
+| `AVAILABLE`, `RESERVED`, `LOW_BATTERY` | El mismo, en `toZoneId` | `VehicleRelocated` | Disponibilidad |
 | PENDIENTE | `RETIRED` | PENDIENTE | Disponibilidad |
 
-> PENDIENTE: decidir si, más allá del primer corte, un recurso pasa a otro estado tras `RideFinished` (p. ej. según la batería o la zona de destino).
+Una transición que no está en la tabla se rechaza y el mensaje se reintenta, salvo estas, que se ignoran:
 
-Hay una propuesta concreta para las filas `PENDIENTE` de la tabla, con los eventos que las provocan, en
-[propuesta-operaciones.md](../10-equipo/propuesta-operaciones.md). Falta que el grupo la confirme.
+- `ReservationCancelled` y `ReservationExpired` con el recurso en el taller (`WITHDRAWN`, `CHARGING`,
+  `REPAIRING` o `READY_FOR_SERVICE`): lo retiraron con la reserva activa y ya no está en la calle.
+- `VehicleBatteryLow` en cualquier estado que no sea `AVAILABLE` ni `IN_USE`. En `IN_USE` se reintenta,
+  porque ha adelantado al `RideFinished` que lo provocó.
+- `MaintenanceOrderCancelled` fuera de `LOW_BATTERY`: una orden por avería o por uso no cambia el estado
+  hasta que se retira el recurso. También se ignora si ocurrió antes que el último `VehicleBatteryLow`: es
+  de una orden anterior y ha llegado tarde.
 
-> PENDIENTE: decidir los estados de origen de `LOW_BATTERY`, `WITHDRAWN` y de la vuelta a `AVAILABLE` (¿pasa siempre por `READY_FOR_SERVICE`?).
-
-> PENDIENTE: decidir qué eventos (nuevos o existentes) provocan `CHARGING`, `REPAIRING`, `READY_FOR_SERVICE` y `RETIRED`. Si se crean eventos nuevos, añadirlos a [03-eventos](../03-eventos/README.md).
+> PENDIENTE: decidir qué evento provoca `RETIRED`. No lo usa ningún flujo de la demostración.
 
 Acordado el 4 de diciembre de 2026 ([estado-y-reservas.md](estado-y-reservas.md)):
 

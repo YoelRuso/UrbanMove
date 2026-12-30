@@ -54,18 +54,17 @@ Ninguno en la versión 1 ([contratos-de-eventos.md](../03-eventos/contratos-de-e
 ## 6. Eventos que consume
 
 `VehiclePurchased`, `VehicleReserved`, `ReservationCancelled`, `ReservationExpired`, `RideStarted`,
-`RideFinished`, `VehicleBatteryLow`, `VehicleWithdrawnForMaintenance` y `VehicleReturnedToService`
+`RideFinished`, `VehicleBatteryLow`, `VehicleWithdrawnForMaintenance`, `MaintenanceTaskStarted`,
+`MaintenanceTaskFinished`, `VehicleReturnedToService`, `MaintenanceOrderCancelled` y `VehicleRelocated`
 ([catálogo](../03-eventos/README.md)). La transición que provoca cada uno está en
-[estados-recurso.md](../01-arquitectura/estados-recurso.md); las de mantenimiento y batería siguen
-abiertas allí.
+[estados-recurso.md](../01-arquitectura/estados-recurso.md).
 
 Estado de la implementación:
 
-- **Implementadas** las seis transiciones del primer corte
-  ([estado-y-reservas.md](../01-arquitectura/estado-y-reservas.md)). `RideFinished` deja además el
-  recurso en `destinationZoneId`.
-- **Se descartan sin cambiar el estado** `VehicleBatteryLow`, `VehicleWithdrawnForMaintenance` y
-  `VehicleReturnedToService`, hasta que se decidan sus transiciones. Se anota en el log.
+- **Implementadas** todas esas transiciones. `RideFinished`, `VehicleReturnedToService` y
+  `VehicleRelocated` cambian además la zona. Falta la baja (`RETIRED`), que no tiene evento.
+- **Eventos que se ignoran.** Algunos no afectan al recurso en su estado actual, como el fin de una
+  reserva cuando ya está en el taller. Cuentan como tratados, no cambian nada y se anotan en el log.
 - **Idempotencia.** El `eventId` se guarda en `processed_event` en la misma transacción que el cambio
   de estado. Un evento repetido se descarta; uno que falla no deja rastro y se puede reintentar.
 - **Qué hace fallar el mensaje** (y, tras tres intentos, lo lleva a la DLQ): una transición que el
@@ -74,13 +73,13 @@ Estado de la implementación:
   recurso llegan a la vez, la versión del recurso hace que uno falle y se reintente. Cada intento
   fallido deja un `WARN` con el `correlationId`, el tipo y el `eventId` del evento.
 - **Listener de SQS** con Spring Cloud AWS (`@SqsListener`). Lee las colas de
-  `urbanmove.events.sqs.queues`: `disponibilidad-reservas-queue`, `disponibilidad-viajes-queue` y
-  `disponibilidad-adquisiciones-queue`, según la convención de
-  [contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md#nombres-del-bus). Las de
-  mantenimiento y telemetría se añaden cuando sus eventos cambien el estado. Si el mensaje falla no se
-  borra, así que vuelve a la cola y tras tres intentos pasa a la DLQ. Acepta el sobre en bruto
-  (`raw_message_delivery`) o envuelto en la notificación de SNS.
-- Las tres colas, sus DLQ y las suscripciones están en `src/infra/local/bus-flujo-usuario.tf`.
+  `urbanmove.events.sqs.queues`, una por dominio productor: reservas, viajes, adquisiciones,
+  mantenimiento, detección y recolocación, con los nombres de
+  [contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md#nombres-del-bus). Deben existir antes de
+  arrancar el servicio. Si el mensaje falla no se borra, así que vuelve a la cola y tras tres intentos
+  pasa a la DLQ. Acepta el sobre en bruto (`raw_message_delivery`) o envuelto en la notificación de SNS.
+- Las colas, sus DLQ y las suscripciones están en `src/infra/local/`: `bus-flujo-usuario.tf` las tres
+  primeras y `bus-operaciones.tf` las otras tres.
 
 ## 7. Dependencias de otros servicios
 
@@ -94,7 +93,7 @@ PostgreSQL, con una base de datos propia ([acuerdos.md](../10-equipo/acuerdos.md
 
 Esquema en `src/services/disponibilidad/src/main/resources/db/migration/` (Flyway). `V1` crea
 `resource` (tipo, zona, estado, `version` y `updated_at`), con un índice por estado, zona y tipo, y
-`processed_event` (`event_id`, tipo y momento).
+`processed_event` (`event_id`, tipo y momento). `V2` añade `low_battery_at` a `resource`.
 
 ## 9. Decisiones y notas
 
@@ -112,8 +111,14 @@ Esquema en `src/services/disponibilidad/src/main/resources/db/migration/` (Flywa
   - `HexagonalRulesTest` falla si `domain` o `application` importan Spring, Jakarta, Jackson, AWS o los
     adaptadores.
 - Si los eventos de un recurso llegan desordenados (por ejemplo `RideStarted` antes que
-  `VehicleReserved`), el segundo falla y acaba en la DLQ. El orden sigue abierto en
-  [eventos.md](../06-estandares/eventos.md).
+  `VehicleReserved`), el que se adelanta falla y se reintenta a los 30 s; si a la tercera sigue sin
+  tocarle, va a la DLQ. El orden sigue abierto en [eventos.md](../06-estandares/eventos.md). Medido el 30
+  de diciembre de 2026 en LocalStack: con 20 bicis pasando por todo el taller en 0,2 s, 19 llegaron bien a
+  la primera, una tardó 81 s y ninguna acabó en la DLQ.
+- `low_battery_at` guarda el `occurredAt` del último `VehicleBatteryLow`. Sin él, la cancelación de una
+  orden que llegaba después del siguiente aviso dejaba el recurso reservable con la orden nueva abierta.
+- Caso sin resolver: si una reserva acaba cuando el recurso ya ha vuelto del taller, su mensaje va a la
+  DLQ. No cambia el recurso.
 - `SqsEventListenerTest` prueba el listener contra ElasticMQ, un SQS compatible que no pide token, para
   que corra también en la CI: lectura de dos colas, los dos formatos de SNS y la DLQ tras tres intentos.
   Los demás tests desactivan el listener (`urbanmove.events.sqs.enabled=false` en

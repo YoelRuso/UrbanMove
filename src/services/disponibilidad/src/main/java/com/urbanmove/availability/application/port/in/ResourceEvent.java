@@ -1,9 +1,11 @@
 package com.urbanmove.availability.application.port.in;
 
+import com.urbanmove.availability.domain.MaintenanceTaskType;
 import com.urbanmove.availability.domain.ResourceId;
 import com.urbanmove.availability.domain.ResourceType;
 import com.urbanmove.availability.domain.ZoneId;
 
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -62,6 +64,63 @@ public sealed interface ResourceEvent {
 
     record RideFinished(UUID eventId, ResourceId resourceId, ZoneId destination) implements ResourceEvent {
         public RideFinished {
+            Objects.requireNonNull(eventId, "eventId");
+            Objects.requireNonNull(resourceId, "resourceId");
+            Objects.requireNonNull(destination, "destination");
+        }
+    }
+
+    record VehicleBatteryLow(UUID eventId, ResourceId resourceId, Instant occurredAt)
+            implements ResourceEvent {
+        public VehicleBatteryLow {
+            Objects.requireNonNull(eventId, "eventId");
+            Objects.requireNonNull(resourceId, "resourceId");
+            Objects.requireNonNull(occurredAt, "occurredAt");
+        }
+    }
+
+    record VehicleWithdrawnForMaintenance(UUID eventId, ResourceId resourceId) implements ResourceEvent {
+        public VehicleWithdrawnForMaintenance {
+            Objects.requireNonNull(eventId, "eventId");
+            Objects.requireNonNull(resourceId, "resourceId");
+        }
+    }
+
+    record MaintenanceTaskStarted(UUID eventId, ResourceId resourceId, MaintenanceTaskType taskType)
+            implements ResourceEvent {
+        public MaintenanceTaskStarted {
+            Objects.requireNonNull(eventId, "eventId");
+            Objects.requireNonNull(resourceId, "resourceId");
+            Objects.requireNonNull(taskType, "taskType");
+        }
+    }
+
+    record MaintenanceTaskFinished(UUID eventId, ResourceId resourceId) implements ResourceEvent {
+        public MaintenanceTaskFinished {
+            Objects.requireNonNull(eventId, "eventId");
+            Objects.requireNonNull(resourceId, "resourceId");
+        }
+    }
+
+    record VehicleReturnedToService(UUID eventId, ResourceId resourceId, ZoneId destination) implements ResourceEvent {
+        public VehicleReturnedToService {
+            Objects.requireNonNull(eventId, "eventId");
+            Objects.requireNonNull(resourceId, "resourceId");
+            Objects.requireNonNull(destination, "destination");
+        }
+    }
+
+    record MaintenanceOrderCancelled(UUID eventId, ResourceId resourceId, Instant occurredAt)
+            implements ResourceEvent {
+        public MaintenanceOrderCancelled {
+            Objects.requireNonNull(eventId, "eventId");
+            Objects.requireNonNull(resourceId, "resourceId");
+            Objects.requireNonNull(occurredAt, "occurredAt");
+        }
+    }
+
+    record VehicleRelocated(UUID eventId, ResourceId resourceId, ZoneId destination) implements ResourceEvent {
+        public VehicleRelocated {
             Objects.requireNonNull(eventId, "eventId");
             Objects.requireNonNull(resourceId, "resourceId");
             Objects.requireNonNull(destination, "destination");
