@@ -15,7 +15,7 @@ Si un contrato cambia, se cambian en el mismo PR el fichero de aquí, el del vau
 src/contracts/
 ├── events/
 │   ├── envelope.v1.json        # Sobre común: los siete campos de todo evento
-│   ├── <Evento>.v1.json        # Un JSON Schema por evento (13)
+│   ├── <Evento>.v1.json        # Un JSON Schema por evento (20)
 │   └── examples/<Evento>.json  # Un evento de ejemplo válido por esquema
 └── api/
     └── <servicio>.openapi.yaml # Un OpenAPI 3.1 por servicio
@@ -29,12 +29,14 @@ src/contracts/
   los resuelve entre los ficheros de esta carpeta.
 - Los esquemas **no** prohíben campos extra: un consumidor ignora los campos que no conoce. Quitar o
   cambiar un campo obliga a crear `<Evento>.v2.json`.
-- El campo `source` no se fija por evento. En los ejemplos de `VehicleBatteryLow` y
-  `DemandHotspotDetected` vale `por-decidir`, porque su productor sigue abierto.
+- El campo `source` no se fija por evento.
+- Siete eventos y los campos opcionales de `DemandHotspotDetected` y `RelocationOrderCompleted` son una propuesta
+  por confirmar: [propuesta-operaciones.md](../../docs/10-equipo/propuesta-operaciones.md).
 
 ## APIs
 
-Hay OpenAPI de Reservas, Viajes, Disponibilidad, Inventario, Zonas e Identidad (el mínimo acordado).
+Hay OpenAPI de Reservas, Viajes, Disponibilidad, Inventario, Zonas, Identidad, Adquisiciones, Mantenimiento,
+Recolocación e Incidencias.
 Los demás servicios añaden el suyo cuando lo diseñe su responsable. Cada fichero se lee solo, sin
 referencias a otros, así que el formato de error (`Problem`) y la paginación se repiten en todos.
 
@@ -45,7 +47,7 @@ su responsable:
 
 - `RideFinished.preliminaryCost` es un objeto `{amount, currency}`, igual que en la API de Viajes.
 - El registro y el inicio de sesión de Identidad usan `email` y `password`, y registrar un correo
-  repetido da 409. Lo confirma el responsable de Identidad.
+  repetido da 409. Confirmado por el responsable de Identidad.
 - Los códigos `code` de los errores 400, 401, 403 y 404 no están fijados; solo los de negocio
   (`RESOURCE_UNAVAILABLE`, `INVALID_STATE`...).
 - Las respuestas 201 llevan la cabecera `Location`, e iniciar un viaje puede dar 503 si Reservas o

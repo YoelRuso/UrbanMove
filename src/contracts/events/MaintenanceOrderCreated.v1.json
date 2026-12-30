@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/MaintenanceOrderCreated.v1.json",
+  "title": "MaintenanceOrderCreated v1",
+  "description": "Orden de mantenimiento abierta. El recurso sigue en la calle hasta que se retira. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "MaintenanceOrderCreated"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "maintenanceOrderId",
+        "resourceId",
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "maintenanceOrderId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Orden de mantenimiento."
+        },
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Recurso."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "RECHARGE",
+            "REPAIR",
+            "INSPECTION"
+          ],
+          "description": "Trabajo principal previsto."
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "LOW_BATTERY",
+            "BREAKDOWN",
+            "EXCESSIVE_USE",
+            "MANUAL"
+          ],
+          "description": "Por qué se abrió."
+        },
+        "incidentId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Incidencia de origen, si reason es BREAKDOWN."
+        }
+      }
+    }
+  }
+}

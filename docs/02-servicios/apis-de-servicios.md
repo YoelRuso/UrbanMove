@@ -87,6 +87,12 @@ El viaje se representa con `id`, `userId`, `resourceId`, `reservationId`, `statu
 | `GET /api/v1/rides/{id}` | `USER` dueño, `ADMIN` | 200. 403 si es de otro usuario. 404 si no existe |
 | `GET /api/v1/rides?status=&page=&size=` | `USER` (solo los suyos), `ADMIN` | 200 con una página |
 
+## Servicios de operaciones
+
+Los diseña su responsable y no los llama ningún otro servicio, solo la app de mantenimiento. Repetir una
+`Idempotency-Key` con otros datos da 409 `IDEMPOTENCY_KEY_CONFLICT` en todos. Endpoints en sus fichas: [Adquisiciones](adquisiciones.md), [Mantenimiento](ordenes-de-mantenimiento.md),
+[Recolocación](ordenes-de-recolocacion.md) e [Incidencias](incidencias.md).
+
 ## Llamadas síncronas entre servicios
 
 | Desde | Hacia | Para qué | Si falla |
@@ -95,6 +101,7 @@ El viaje se representa con `id`, `userId`, `resourceId`, `reservationId`, `statu
 | Viajes | `GET /api/v1/reservations/{id}` | Validar dueño y estado al iniciar con reserva | 503 y el usuario reintenta |
 | Viajes | `GET /api/v1/availability/{resourceId}` | Iniciar sin reserva | 503 y el usuario reintenta |
 | Viajes | `GET /api/v1/zones/{zoneId}` | Validar la zona de destino al finalizar | 503 `ZONES_UNREACHABLE` y el usuario reintenta |
+| Mantenimiento | `GET /api/v1/availability/{resourceId}` | Comprobar que el recurso está libre antes de retirarlo ([propuesta](../10-equipo/propuesta-operaciones.md)) | 503 `AVAILABILITY_UNREACHABLE`. No se retira |
 | Lambda de expiración | `POST /internal/v1/reservations/expire` | Expirar las reservas vencidas, cada minuto | Reintenta en el minuto siguiente |
 
 Todas las llamadas propagan `Authorization` y `X-Correlation-Id`.

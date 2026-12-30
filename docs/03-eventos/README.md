@@ -37,6 +37,10 @@ SQS, con un tópico por dominio productor y una cola con DLQ por consumidor
 ([ADR 0002](../08-adr/0002-bus-de-eventos-con-sns-y-sqs.md)). Si cambia un productor o un consumidor,
 se actualizan esta tabla, el contrato y las fichas afectadas en el mismo cambio.
 
+Los eventos `IncidentReported`, `MaintenanceRequired`, `MaintenanceOrderCreated`, `MaintenanceOrderCancelled`,
+`MaintenanceTaskStarted`, `MaintenanceTaskFinished` y `VehicleRelocated` son una propuesta con contrato e
+implementación, pendiente de que el grupo la confirme: [propuesta-operaciones.md](../10-equipo/propuesta-operaciones.md). También propone el productor de los dos eventos siguientes.
+
 > PENDIENTE: decidir el productor de `VehicleBatteryLow` (Telemetría o la Lambda de detección) y el de `DemandHotspotDetected` (analítica o la Lambda de recolocación).
 
 ## Eventos que faltan en el catálogo del enunciado

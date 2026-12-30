@@ -85,10 +85,13 @@ La Lambda de ingesta analítica consume todos los eventos y por eso no aparece c
 | `RideFinished` | Viajes | Disponibilidad, Historial, Telemetría (si se implementa) | `rideId`, `userId`, `resourceId`, `originZoneId`, `destinationZoneId`, `durationSeconds`, `preliminaryCost` | Joel |
 | `VehicleBatteryLow` | Telemetría, o la Lambda de detección (por decidir) | Disponibilidad, Órdenes de mantenimiento | `resourceId`, `batteryPercent` | Sergio |
 | `VehicleWithdrawnForMaintenance` | Órdenes de mantenimiento | Disponibilidad, Historial | `resourceId`, `maintenanceOrderId`, `reason` | Oussama |
-| `VehicleReturnedToService` | Órdenes de mantenimiento | Disponibilidad, Historial | `resourceId`, `maintenanceOrderId`, `zoneId` | Oussama |
+| `VehicleReturnedToService` | Órdenes de mantenimiento | Disponibilidad, Historial, Lambda de detección | `resourceId`, `maintenanceOrderId`, `zoneId` | Oussama |
 | `DemandHotspotDetected` | Por decidir: analítica o Lambda de recolocación | Órdenes de recolocación | `zoneId`, `windowStart`, `windowEnd`, `demand`, `available` | Oussama y Sergio |
 | `RelocationOrderCreated` | Órdenes de recolocación | Historial | `orderId`, `fromZoneId`, `toZoneId`, `resourceType`, `quantity` | Oussama |
 | `RelocationOrderCompleted` | Órdenes de recolocación | Historial | `orderId`, `toZoneId`, `quantity` | Oussama |
+
+Siete eventos más y cinco campos opcionales están propuestos en
+[propuesta-operaciones.md](../10-equipo/propuesta-operaciones.md).
 
 ## Reglas del payload y de los consumidores
 

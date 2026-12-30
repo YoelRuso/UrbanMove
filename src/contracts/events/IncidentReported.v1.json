@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/IncidentReported.v1.json",
+  "title": "IncidentReported v1",
+  "description": "Incidencia registrada sobre un recurso. No lleva la descripción, porque es texto libre y podría tener datos personales. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "IncidentReported"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "incidentId",
+        "resourceId",
+        "type"
+      ],
+      "properties": {
+        "incidentId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Incidencia."
+        },
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Recurso."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "BREAKDOWN",
+            "VANDALISM",
+            "BLOCKED",
+            "MISSING",
+            "OTHER"
+          ]
+        }
+      }
+    }
+  }
+}
