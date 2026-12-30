@@ -182,6 +182,31 @@ def test_warns_again_if_it_returns_without_being_recharged(aws):
     assert [e["eventType"] for e in bus.events] == ["VehicleBatteryLow"] * 2
 
 
+def test_warns_again_after_the_order_is_cancelled(aws):
+    """Cancelar no recarga la batería: el siguiente viaje vuelve a avisar, y solo una vez."""
+    _, bus = aws
+    run(ride(90))
+
+    run(message("MaintenanceOrderCancelled"))
+    assert len(bus.events) == 1
+    run(ride(1), ride(1))
+
+    assert [e["eventType"] for e in bus.events] == ["VehicleBatteryLow"] * 2
+    assert bus.events[0]["eventId"] != bus.events[1]["eventId"]
+
+
+def test_a_cancellation_that_arrives_after_the_next_ride_still_warns(aws):
+    _, bus = aws
+    run(ride(90))
+    cancelled, after = message("MaintenanceOrderCancelled"), ride(1)
+
+    run(after)
+    assert len(bus.events) == 1
+    run(cancelled)
+
+    assert len(bus.events) == 2
+
+
 @pytest.mark.parametrize("kind", ["BREAKDOWN", "VANDALISM", "BLOCKED"])
 def test_an_incident_needs_maintenance(aws, kind):
     _, bus = aws

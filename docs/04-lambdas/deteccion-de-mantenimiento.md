@@ -24,7 +24,7 @@ Tres colas SQS, una por productor:
 | `deteccion-viajes-queue` | `RideFinished` | Apunta el viaje y comprueba los umbrales |
 | `deteccion-incidencias-queue` | `IncidentReported` | Avisa si es avería, vandalismo o bloqueo |
 | `deteccion-mantenimiento-queue` | `MaintenanceTaskFinished` | Recargar pone a cero los minutos; reparar o revisar, los usos |
-| `deteccion-mantenimiento-queue` | `VehicleReturnedToService` | Permite volver a avisar sobre ese recurso |
+| `deteccion-mantenimiento-queue` | `VehicleReturnedToService`, `MaintenanceOrderCancelled` | Permite volver a avisar sobre ese recurso |
 
 Los demás eventos de esas colas se ignoran.
 
@@ -53,7 +53,7 @@ las bicicletas, porque `RideFinished` no trae el tipo de recurso.
 ## Estado
 
 Tabla de DynamoDB `deteccion-mantenimiento`, con clave `resourceId` y, dentro de cada recurso, un elemento por
-hecho: `RIDE#`, `RECHARGE#`, `REVIEW#`, `RETURN#` o `NOTICE#`, seguido de su fecha. No hay contadores: en cada evento
+hecho: `RIDE#`, `RECHARGE#`, `REVIEW#`, `RETURN#`, `CANCEL#` o `NOTICE#`, seguido de su fecha. No hay contadores: en cada evento
 se leen los hechos y se calculan los minutos desde la última recarga y los viajes desde la última revisión. Caducan
 al año.
 
@@ -65,8 +65,9 @@ conexiones a una base de datos en cada ejecución.
 - **Repetidos:** el mismo evento escribe el mismo elemento. Un viaje repetido no cuenta dos veces.
 - **Desordenados:** SQS no garantiza el orden. Como se compara la fecha del hecho y no la de llegada, una recarga que
   llega tarde no borra los viajes posteriores. Con contadores sí pasaba.
-- Se avisa una vez por necesidad desde la última vuelta al servicio, y solo si se ha usado después. El `eventId` del
-  aviso sale del recurso, la necesidad y esa vuelta: si se publica dos veces, Mantenimiento descarta la segunda.
+- Se avisa una vez por necesidad desde la última vuelta al servicio o la última orden cancelada, y solo si se ha usado
+  después. Cancelar no pone a cero los minutos ni los usos. El `eventId` del aviso sale del recurso, la necesidad y ese
+  cierre: si se publica dos veces, Mantenimiento descarta la segunda.
 - Si SNS o DynamoDB fallan, solo se reintenta ese mensaje (`ReportBatchItemFailures`). A la tercera, a la DLQ.
 - Una incidencia `MISSING` u `OTHER` no abre orden: no se puede retirar lo que no aparece. La ve una persona.
 

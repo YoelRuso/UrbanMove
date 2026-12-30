@@ -127,40 +127,41 @@ def battery_percent(seconds):
 def check_needs(resource_id, cause):
     """Decide a partir de todos los hechos guardados, así que no importa en qué orden hayan llegado."""
     facts = read_facts(resource_id)
-    returned = last(facts, "RETURN")
+    # Con la vuelta al servicio o la cancelación de la orden se cierra el aviso anterior.
+    closed = max(last(facts, "RETURN"), last(facts, "CANCEL"))
     recharged = last(facts, "RECHARGE")
     reviewed = last(facts, "REVIEW")
     rides = facts.get("RIDE", [])
-    if not any(at > returned for at, _ in rides):
-        return  # no se ha usado desde que volvió del taller
+    if not any(at > closed for at, _ in rides):
+        return  # no se ha usado desde que volvió del taller o se canceló la orden
     seconds = sum(int(ride["seconds"]["N"]) for at, ride in rides if at > recharged)
     percent = battery_percent(seconds)
     if os.environ.get("ESTIMATE_BATTERY", "true") == "true" and percent <= number(
         "LOW_BATTERY_PERCENT", "20"
     ):
         payload = {"resourceId": resource_id, "batteryPercent": percent}
-        notify_once(facts, returned, "LOW_BATTERY", "VehicleBatteryLow", payload, cause)
+        notify_once(facts, closed, "LOW_BATTERY", "VehicleBatteryLow", payload, cause)
     uses = sum(at > reviewed for at, _ in rides)
     if uses >= number("MAX_RIDES_SINCE_REVIEW", "50"):
         payload = {"resourceId": resource_id, "reason": "EXCESSIVE_USE"}
         notify_once(
-            facts, returned, "EXCESSIVE_USE", "MaintenanceRequired", payload, cause
+            facts, closed, "EXCESSIVE_USE", "MaintenanceRequired", payload, cause
         )
 
 
-def notify_once(facts, returned, need, event_type, payload, cause):
-    """Avisa una vez por necesidad desde la última vuelta al servicio (``returned``).
+def notify_once(facts, closed, need, event_type, payload, cause):
+    """Avisa una vez por necesidad desde que se cerró la orden anterior (``closed``).
 
     Se apunta después de publicar. Si falla entre medias, el reintento publica otra vez el mismo ``eventId``.
     """
     resource_id = payload["resourceId"]
-    notice = f"{returned}#{need}"
+    notice = f"{closed}#{need}"
     if any(
         item["sk"]["S"] == f"NOTICE#{notice}" for _, item in facts.get("NOTICE", [])
     ):
         return
-    publish(event_type, f"{resource_id}:{need}:{returned}", payload, cause)
-    put_fact(resource_id, "NOTICE", returned, need)
+    publish(event_type, f"{resource_id}:{need}:{closed}", payload, cause)
+    put_fact(resource_id, "NOTICE", closed, need)
 
 
 def on_ride_finished(event):
@@ -197,10 +198,12 @@ def on_task_finished(event):
     put_fact(payload["resourceId"], kind, instant(event), event["eventId"])
 
 
-def on_returned_to_service(event):
+def on_order_closed(event):
     """Desde aquí se puede volver a avisar. Puede haber llegado después de un viaje posterior."""
     resource_id = event["payload"]["resourceId"]
-    put_fact(resource_id, "RETURN", instant(event), event["eventId"])
+    cancelled = event["eventType"] == "MaintenanceOrderCancelled"
+    kind = "CANCEL" if cancelled else "RETURN"
+    put_fact(resource_id, kind, instant(event), event["eventId"])
     check_needs(resource_id, event)
 
 
@@ -208,7 +211,8 @@ HANDLERS = {
     "RideFinished": on_ride_finished,
     "IncidentReported": on_incident_reported,
     "MaintenanceTaskFinished": on_task_finished,
-    "VehicleReturnedToService": on_returned_to_service,
+    "VehicleReturnedToService": on_order_closed,
+    "MaintenanceOrderCancelled": on_order_closed,
 }
 
 
