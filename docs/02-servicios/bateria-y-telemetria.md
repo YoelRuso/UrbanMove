@@ -59,12 +59,17 @@ mantenimiento (§3.2). Los casos de uso y la consulta a la base ya existen; falt
 
 ## 6. Eventos que consume
 
-`RideFinished`, para contar usos, kilómetros y batería
-([contratos-de-eventos.md](../03-eventos/contratos-de-eventos.md)).
+| Evento | Cola | Efecto |
+|---|---|---|
+| `VehiclePurchased` | `telemetria-adquisiciones-queue` | Alta con batería al 100 % en `initialZoneId` |
+| `RideFinished` | `telemetria-viajes-queue` | Cuenta el uso, la distancia y la batería; cambia la zona |
+| `MaintenanceTaskFinished` | `telemetria-mantenimiento-queue` | `RECHARGE`: batería al 100 %. `REPAIR` o `INSPECTION`: usos a 0 |
+| `VehicleRelocated` | `telemetria-recolocacion-queue` | Cambia la zona a `toZoneId` |
 
-Están los casos de uso, idempotentes por `eventId` (tabla `processed_event`), para el alta
-(`VehiclePurchased`), el fin de viaje, la recarga, la revisión y la recolocación. **Todavía no hay
-consumidor de colas**, así que no llega ningún evento.
+- Los demás eventos de esos tópicos se descartan.
+- Idempotente por `eventId` (tabla `processed_event`).
+- Un mensaje inválido, o un mantenimiento o recolocación de un recurso desconocido, falla y tras tres
+  intentos va a la DLQ.
 
 > PENDIENTE: confirmar con el grupo los consumos de `VehiclePurchased` y de los eventos de
 > mantenimiento y recolocación, que aún no están en el catálogo para este servicio.
@@ -85,7 +90,8 @@ PostgreSQL, con una base de datos propia ([acuerdos.md](../10-equipo/acuerdos.md
   avería" (§11.2).
 
 - Se implementa como servicio propio (`src/services/telemetria`, hexagonal, puerto 8090). Hecho:
-  dominio, persistencia y casos de uso. Falta: consumidor de colas, API, publicación e infraestructura.
+  dominio, persistencia, casos de uso, consumidor de colas y sus colas en `src/infra/local/bus-telemetria.tf`.
+  Falta: API y publicación (con su tópico).
 
 ## 10. Relacionado
 
