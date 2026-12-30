@@ -68,6 +68,9 @@ conexiones a una base de datos en cada ejecución.
 - Se avisa una vez por necesidad desde la última vuelta al servicio o la última orden cancelada, y solo si se ha usado
   después. Cancelar no pone a cero los minutos ni los usos. El `eventId` del aviso sale del recurso, la necesidad y ese
   cierre: si se publica dos veces, Mantenimiento descarta la segunda.
+- Cada `NOTICE#` guarda en `lastRide` el último viaje que tuvo en cuenta. Si una cancelación llega después que un viaje
+  posterior a ella, ese viaje ya provocó el aviso y no se repite. Sin ese dato se abría una segunda orden. Queda un
+  caso: si las dos se procesan a la vez, antes de guardar el `NOTICE#`, salen dos avisos.
 - Si SNS o DynamoDB fallan, solo se reintenta ese mensaje (`ReportBatchItemFailures`). A la tercera, a la DLQ.
 - Una incidencia `MISSING` u `OTHER` no abre orden: no se puede retirar lo que no aparece. La ve una persona.
 
