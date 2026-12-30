@@ -92,6 +92,22 @@ class RelocationServiceTest {
     }
 
     @Test
+    void theSameKeyWithOtherDataIsAConflict() {
+        service.create(COMMAND);
+        UUID other = UUID.randomUUID();
+
+        for (CreateOrderCommand command : List.of(
+                new CreateOrderCommand(OPERATOR, other, TO, ResourceType.BIKE, 3, "key"),
+                new CreateOrderCommand(OPERATOR, FROM, other, ResourceType.BIKE, 3, "key"),
+                new CreateOrderCommand(OPERATOR, FROM, TO, ResourceType.SCOOTER, 3, "key"),
+                new CreateOrderCommand(OPERATOR, FROM, TO, ResourceType.BIKE, 4, "key"))) {
+            assertThatThrownBy(() -> service.create(command)).isInstanceOf(ConflictException.class)
+                    .extracting("code").isEqualTo("IDEMPOTENCY_KEY_CONFLICT");
+        }
+        assertThat(events).hasSize(1);
+    }
+
+    @Test
     void reservesTheKeyBeforeInserting() {
         keys.concurrentSave = true;
         assertThatThrownBy(() -> service.create(COMMAND)).isInstanceOf(ConflictException.class)

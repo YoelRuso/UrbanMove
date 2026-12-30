@@ -46,7 +46,12 @@ public class RelocationService implements RelocationUseCases, DemandHotspotHandl
         requireOperator(command.requester());
         Optional<UUID> previous = idempotencyKeys.find(command.requester().userId(), command.idempotencyKey());
         if (previous.isPresent()) {
-            return find(previous.get()).asCreated();
+            RelocationOrder original = find(previous.get()).asCreated();
+            if (!original.fromZoneId().equals(command.fromZoneId()) || !original.toZoneId().equals(command.toZoneId())
+                    || original.resourceType() != command.resourceType() || original.quantity() != command.quantity()) {
+                throw new ConflictException("IDEMPOTENCY_KEY_CONFLICT", "Idempotency-Key was used with other data");
+            }
+            return original;
         }
         RelocationOrder order = newManualOrder(command);
         if (!idempotencyKeys.save(command.requester().userId(), command.idempotencyKey(), order.id())) {

@@ -32,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(TestcontainersConfiguration.class)
 class RelocationFlowIntegrationTest {
 
+    private static final FakeIdentity IDENTITY = new FakeIdentity();
     private static final String PATH = "/api/v1/relocation-orders";
     private static final UUID WORKER = UUID.randomUUID();
     private static final UUID FROM = UUID.randomUUID();
@@ -50,7 +51,7 @@ class RelocationFlowIntegrationTest {
 
     @DynamicPropertySource
     static void identity(DynamicPropertyRegistry registry) {
-        registry.add("urbanmove.auth.jwks-uri", TestTokens::jwksUri);
+        registry.add("urbanmove.auth.jwks-uri", IDENTITY::jwksUri);
     }
 
     @BeforeEach
@@ -70,7 +71,7 @@ class RelocationFlowIntegrationTest {
     }
 
     private static String worker() {
-        return TestTokens.bearer(WORKER, "MAINTENANCE");
+        return IDENTITY.bearer(WORKER, "MAINTENANCE");
     }
 
     private static String request(int quantity) {
@@ -190,7 +191,8 @@ class RelocationFlowIntegrationTest {
     void enforcesActiveOrdersAndReleasesTheDestinationOnCancellation() {
         String created = create(request(50), "first");
         String path = PATH + "/" + JsonPath.read(created, "$.id");
-        assertThat(create(request(1), "first")).isEqualTo(created);
+        assertThat(create(request(50), "first")).isEqualTo(created);
+        assertProblem(post(PATH, request(1), "first", worker()), 409, "IDEMPOTENCY_KEY_CONFLICT");
         assertProblem(post(path + "/start", "", null, worker()), 409, "INVALID_STATE");
         assertProblem(post(PATH, request(1), "next", worker()), 409, "ACTIVE_ORDER_EXISTS");
         create(request(1).replace("BIKE", "SCOOTER"), "scooter");
@@ -201,7 +203,7 @@ class RelocationFlowIntegrationTest {
         String replacement = create(request(1), "next");
         create(request(1).replace(TO.toString(), UUID.randomUUID().toString()), "elsewhere");
 
-        String admin = TestTokens.bearer(UUID.randomUUID(), "ADMIN");
+        String admin = IDENTITY.bearer(UUID.randomUUID(), "ADMIN");
         String page = checked(get(PATH + "?status=OPEN&toZoneId=" + TO + "&size=1", admin), 200, "RelocationOrderPage");
         assertThat(JsonPath.<Integer>read(page, "$.total")).isEqualTo(2);
         assertThat(JsonPath.<String>read(page, "$.items[0].id")).isEqualTo(JsonPath.<String>read(replacement, "$.id"));
@@ -210,10 +212,10 @@ class RelocationFlowIntegrationTest {
 
     @Test
     void onlyOperatorsCanReadOrChangeOrders() {
-        String user = TestTokens.bearer(WORKER, "USER");
+        String user = IDENTITY.bearer(WORKER, "USER");
         String path = PATH + "/" + UUID.randomUUID();
         assertProblem(post(PATH, request(1), "key", null), 401, "UNAUTHENTICATED");
-        assertProblem(post(PATH, request(1), "key", TestTokens.forged(WORKER, "ADMIN")), 401, "UNAUTHENTICATED");
+        assertProblem(post(PATH, request(1), "key", IDENTITY.forged(WORKER, "ADMIN")), 401, "UNAUTHENTICATED");
         assertProblem(post(PATH, request(1), "key", user), 403, "FORBIDDEN");
         assertProblem(get(PATH, user), 403, "FORBIDDEN");
         assertProblem(get(path, user), 403, "FORBIDDEN");

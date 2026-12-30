@@ -42,7 +42,7 @@ Todo exige rol `MAINTENANCE` o `ADMIN`. Rutas bajo `/api/v1/relocation-orders`. 
 
 | Método y ruta | Qué hace | Errores propios |
 |---|---|---|
-| `POST /` con zonas, tipo y cantidad | Crea una orden a mano. Exige `Idempotency-Key` | 409 `ACTIVE_ORDER_EXISTS`, 400 `SAME_ZONE` |
+| `POST /` con zonas, tipo y cantidad | Crea una orden a mano. Exige `Idempotency-Key` | 409 `ACTIVE_ORDER_EXISTS`, o `IDEMPOTENCY_KEY_CONFLICT` si la clave se usó con otros datos; 400 `SAME_ZONE` |
 | `GET /?status=&toZoneId=&page=&size=` y `GET /{id}` | Consulta | 404 `RELOCATION_ORDER_NOT_FOUND` |
 | `POST /{id}/assign` con `assigneeId` opcional | Asigna; sin él, a quien lo pide | 409 `INVALID_STATE` |
 | `POST /{id}/start` | Empieza el traslado | 409 `INVALID_STATE` |
@@ -69,7 +69,8 @@ zona y tipo o si el evento está repetido (`eventId`).
 
 ## 7. Dependencias de otros servicios
 
-Ninguna llamada a otros servicios, salvo leer la clave pública de [Identidad](identidad.md). No comprueba que
+Ninguna llamada a otros servicios, salvo leer la clave pública de [Identidad](identidad.md); si cae, se sigue
+usando la última leída. No comprueba que
 las zonas o los recursos existan: la propuesta sale del data mart y quien completa la orden tiene los recursos
 delante.
 
