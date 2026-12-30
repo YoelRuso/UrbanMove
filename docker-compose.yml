@@ -37,9 +37,28 @@ services:
     networks:
       - urbanmove
 
+  telemetria-db:
+    image: postgres:18
+    container_name: telemetria-db
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_DB: telemetria
+      POSTGRES_USER: telemetria
+      POSTGRES_PASSWORD: telemetria      # solo local; no es un secreto
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U telemetria -d telemetria" ]
+      interval: 5s
+      retries: 10
+    volumes:
+      - telemetria-db-data:/var/lib/postgresql
+    networks:
+      - urbanmove
+
 volumes:
   localstack-data:
   reservas-db-data:
+  telemetria-db-data:
 
 networks:
   urbanmove:
