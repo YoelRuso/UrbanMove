@@ -39,7 +39,12 @@ public class IncidentService implements IncidentUseCases {
         UserId reporter = command.requester().userId();
         Optional<UUID> previous = idempotencyKeys.find(reporter, command.idempotencyKey());
         if (previous.isPresent()) {
-            return find(previous.get()).originalReport();
+            Incident original = find(previous.get()).originalReport();
+            if (!original.resourceId().equals(command.resourceId()) || original.type() != command.type()
+                    || !original.description().equals(command.description())) {
+                throw new ConflictException("IDEMPOTENCY_KEY_CONFLICT", "Idempotency-Key was used with other data");
+            }
+            return original;
         }
         Incident incident;
         try {

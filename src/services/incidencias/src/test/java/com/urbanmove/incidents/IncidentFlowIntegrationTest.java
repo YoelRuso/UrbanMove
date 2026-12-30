@@ -32,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(TestcontainersConfiguration.class)
 class IncidentFlowIntegrationTest {
 
+    private static final FakeIdentity IDENTITY = new FakeIdentity();
     private static final String PATH = "/api/v1/incidents";
     private static final UUID USER = UUID.randomUUID();
     private static final UUID WORKER = UUID.randomUUID();
@@ -49,7 +50,7 @@ class IncidentFlowIntegrationTest {
 
     @DynamicPropertySource
     static void identity(DynamicPropertyRegistry registry) {
-        registry.add("urbanmove.auth.jwks-uri", TestTokens::jwksUri);
+        registry.add("urbanmove.auth.jwks-uri", IDENTITY::jwksUri);
     }
 
     @BeforeEach
@@ -75,15 +76,15 @@ class IncidentFlowIntegrationTest {
     }
 
     private static String user() {
-        return TestTokens.bearer(USER, "USER");
+        return IDENTITY.bearer(USER, "USER");
     }
 
     private static String worker() {
-        return TestTokens.bearer(WORKER, "MAINTENANCE");
+        return IDENTITY.bearer(WORKER, "MAINTENANCE");
     }
 
     private static String admin() {
-        return TestTokens.bearer(ADMIN, "ADMIN");
+        return IDENTITY.bearer(ADMIN, "ADMIN");
     }
 
     private static String request(UUID resource, String description) {
@@ -217,13 +218,13 @@ class IncidentFlowIntegrationTest {
     @Test
     void enforcesIdentityRolesAndOwnership() {
         String body = request(RESOURCE, "Broken lock");
-        String system = TestTokens.bearer(UUID.randomUUID(), "SYSTEM");
+        String system = IDENTITY.bearer(UUID.randomUUID(), "SYSTEM");
         assertProblem(post(body, "k", null), 401, "UNAUTHENTICATED");
-        assertProblem(post(body, "k", TestTokens.forged(USER, "ADMIN")), 401, "UNAUTHENTICATED");
+        assertProblem(post(body, "k", IDENTITY.forged(USER, "ADMIN")), 401, "UNAUTHENTICATED");
         assertProblem(post(body, "k", system), 403, "FORBIDDEN");
         assertProblem(get(PATH, system), 403, "FORBIDDEN");
         String id = JsonPath.read(report(RESOURCE, "k", user()), "$.id");
-        assertProblem(get(PATH + "/" + id, TestTokens.bearer(UUID.randomUUID(), "USER")), 403, "FORBIDDEN");
+        assertProblem(get(PATH + "/" + id, IDENTITY.bearer(UUID.randomUUID(), "USER")), 403, "FORBIDDEN");
         assertProblem(resolve(id, "Fixed", user()), 403, "FORBIDDEN");
         assertProblem(get(PATH + "/" + UUID.randomUUID(), user()), 404, "INCIDENT_NOT_FOUND");
         assertProblem(resolve(UUID.randomUUID().toString(), "Fixed", admin()), 404, "INCIDENT_NOT_FOUND");

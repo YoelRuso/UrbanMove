@@ -34,7 +34,7 @@ Rutas bajo `/api/v1/incidents`. Contrato:
 
 | Método y ruta | Quién | Qué hace |
 |---|---|---|
-| `POST /` con `resourceId`, `type` y `description` | `USER`, `MAINTENANCE`, `ADMIN` | Reporta. Exige `Idempotency-Key` |
+| `POST /` con `resourceId`, `type` y `description` | `USER`, `MAINTENANCE`, `ADMIN` | Reporta. Exige `Idempotency-Key`; con otros datos, 409 `IDEMPOTENCY_KEY_CONFLICT` |
 | `GET /{id}` | Quien la reportó, `MAINTENANCE`, `ADMIN` | La consulta; 403 para otro usuario |
 | `GET /?status=&resourceId=&page=&size=` | `USER`, `MAINTENANCE`, `ADMIN` | Un usuario solo ve las suyas |
 | `POST /{id}/resolve` con `resolution` | `MAINTENANCE`, `ADMIN` | La resuelve; 409 `INVALID_STATE` si ya lo estaba |
@@ -52,7 +52,8 @@ Ninguno.
 
 ## 7. Dependencias de otros servicios
 
-Ninguna llamada a otros servicios, salvo leer la clave pública de [Identidad](identidad.md). No comprueba que
+Ninguna llamada a otros servicios, salvo leer la clave pública de [Identidad](identidad.md); si cae, se sigue
+usando la última leída. No comprueba que
 el recurso exista.
 
 ## 8. Almacenamiento

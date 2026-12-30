@@ -98,6 +98,21 @@ class IncidentServiceTest {
     }
 
     @Test
+    void theSameKeyWithOtherDataIsAConflict() {
+        ReportIncidentCommand first = new ReportIncidentCommand(USER, RESOURCE, IncidentType.BREAKDOWN, "Flat tyre", "k");
+        service.report(first);
+
+        for (ReportIncidentCommand command : List.of(
+                new ReportIncidentCommand(USER, UUID.randomUUID(), IncidentType.BREAKDOWN, "Flat tyre", "k"),
+                new ReportIncidentCommand(USER, RESOURCE, IncidentType.OTHER, "Flat tyre", "k"),
+                new ReportIncidentCommand(USER, RESOURCE, IncidentType.BREAKDOWN, "Broken light", "k"))) {
+            assertThatThrownBy(() -> service.report(command)).isInstanceOfSatisfying(ConflictException.class,
+                    e -> assertThat(e.code()).isEqualTo("IDEMPOTENCY_KEY_CONFLICT"));
+        }
+        assertThat(events).hasSize(1);
+    }
+
+    @Test
     void losingTheKeyRaceDoesNotInsertOrPublish() {
         keys.concurrentSave = true;
         assertThatThrownBy(() -> service.report(command(USER))).isInstanceOfSatisfying(ConflictException.class,
