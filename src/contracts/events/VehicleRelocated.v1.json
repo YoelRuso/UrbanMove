@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/VehicleRelocated.v1.json",
+  "title": "VehicleRelocated v1",
+  "description": "Un recurso ha cambiado de zona al completar una orden de recolocación. Se publica uno por recurso movido. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "VehicleRelocated"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "resourceId",
+        "orderId",
+        "fromZoneId",
+        "toZoneId"
+      ],
+      "properties": {
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Recurso movido."
+        },
+        "orderId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Orden de recolocación."
+        },
+        "fromZoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona de origen."
+        },
+        "toZoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona de destino."
+        }
+      }
+    }
+  }
+}

@@ -47,6 +47,9 @@ evento en el enunciado.
 
 > PENDIENTE: decidir si, más allá del primer corte, un recurso pasa a otro estado tras `RideFinished` (p. ej. según la batería o la zona de destino).
 
+Hay una propuesta concreta para las filas `PENDIENTE` de la tabla, con los eventos que las provocan, en
+[propuesta-operaciones.md](../10-equipo/propuesta-operaciones.md). Falta que el grupo la confirme.
+
 > PENDIENTE: decidir los estados de origen de `LOW_BATTERY`, `WITHDRAWN` y de la vuelta a `AVAILABLE` (¿pasa siempre por `READY_FOR_SERVICE`?).
 
 > PENDIENTE: decidir qué eventos (nuevos o existentes) provocan `CHARGING`, `REPAIRING`, `READY_FOR_SERVICE` y `RETIRED`. Si se crean eventos nuevos, añadirlos a [03-eventos](../03-eventos/README.md).
@@ -71,7 +74,9 @@ El enunciado nombra estados de otras entidades sin formalizarlos:
 Los estados de la reserva están acordados: `CREATED`, `CONFIRMED`, `CANCELLED`, `EXPIRED` y `USED`
 ([estado-y-reservas.md](estado-y-reservas.md)).
 
-> PENDIENTE: formalizar los estados de orden de mantenimiento y orden de recolocación en sus fichas.
+Los de las órdenes están en sus fichas: [mantenimiento](../02-servicios/ordenes-de-mantenimiento.md) (`OPEN`,
+`IN_PROGRESS`, `COMPLETED`, `CANCELLED`) y [recolocación](../02-servicios/ordenes-de-recolocacion.md) (los mismos
+más `ASSIGNED`). Decididos por Oussama, como responsable, el 29 de diciembre de 2026.
 
 ## Relacionado
 

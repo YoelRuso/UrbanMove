@@ -36,6 +36,18 @@
         "quantity": {
           "type": "integer",
           "minimum": 1
+        },
+        "fromZoneId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Zona de origen."
+        },
+        "resourceType": {
+          "type": "string",
+          "enum": [
+            "BIKE",
+            "SCOOTER"
+          ]
         }
       }
     }

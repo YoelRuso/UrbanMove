@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/contracts/events/MaintenanceRequired.v1.json",
+  "title": "MaintenanceRequired v1",
+  "description": "Un recurso necesita mantenimiento por avería o por uso excesivo. La batería baja tiene su propio evento, VehicleBatteryLow. Los consumidores ignoran los campos que no conocen.",
+  "allOf": [
+    {
+      "$ref": "envelope.v1.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "MaintenanceRequired"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "resourceId",
+        "reason"
+      ],
+      "properties": {
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Recurso."
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "BREAKDOWN",
+            "EXCESSIVE_USE"
+          ],
+          "description": "Por qué hace falta."
+        },
+        "incidentId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Incidencia de origen, si reason es BREAKDOWN."
+        }
+      }
+    }
+  }
+}
