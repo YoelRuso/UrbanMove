@@ -90,7 +90,7 @@ La Lambda de ingesta analítica consume todos los eventos y por eso no aparece c
 | `RelocationOrderCreated` | Órdenes de recolocación | Historial | `orderId`, `fromZoneId`, `toZoneId`, `resourceType`, `quantity` | Oussama |
 | `RelocationOrderCompleted` | Órdenes de recolocación | Historial | `orderId`, `toZoneId`, `quantity` | Oussama |
 
-Seis eventos más y tres campos opcionales están propuestos en
+Siete eventos más y cinco campos opcionales están propuestos en
 [propuesta-operaciones.md](../10-equipo/propuesta-operaciones.md).
 
 ## Reglas del payload y de los consumidores
