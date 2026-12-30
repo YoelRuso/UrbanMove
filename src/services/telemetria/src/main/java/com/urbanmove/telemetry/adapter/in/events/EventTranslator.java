@@ -65,7 +65,7 @@ class EventTranslator {
 
     private static Optional<Predicate<TelemetryEventHandler>> toAction(String eventType, UUID eventId,
                                                                        JsonNode root, JsonNode p) {
-        return Optional.ofNullable(switch (eventType) {
+        Predicate<TelemetryEventHandler> action = switch (eventType) {
             case "VehiclePurchased" -> {
                 var command = new InitializeTelemetryCommand(eventId, uuid(p, "resourceId"),
                         uuid(p, "initialZoneId"), occurredAt(root));
@@ -83,7 +83,8 @@ class EventTranslator {
                 yield handler -> handler.relocate(command);
             }
             default -> null;
-        });
+        };
+        return Optional.ofNullable(action);
     }
 
     private static Predicate<TelemetryEventHandler> maintenance(UUID eventId, JsonNode root, JsonNode p) {
