@@ -56,7 +56,8 @@ python src/infra/local/demo_operaciones.py
 
 Crea sus propios usuarios y recursos, así que se puede repetir. Comprueba permisos, compra idempotente, alta en
 Inventario y Disponibilidad, una avería y una batería baja hasta la vuelta al servicio, que un vehículo en uso no se
-puede retirar, y una recolocación por demanda. Los viajes se simulan publicando sus eventos.
+puede retirar, y una recolocación por demanda. En cada paso comprueba el estado y la zona en Disponibilidad. Los
+viajes se simulan publicando sus eventos.
 
 ## Usar la app
 
