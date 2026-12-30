@@ -16,6 +16,7 @@ recorrer los flujos de [mantenimiento](../09-flujos/flujo-mantenimiento.md) y
 |---|---|
 | LocalStack (SNS, SQS, S3, DynamoDB y Lambdas) | 4566 |
 | PostgreSQL, con una base de datos por servicio | 5440 |
+| Disponibilidad | 8082 |
 | Inventario | 8085 |
 | Identidad | 8086 |
 | Adquisiciones | 8087 |
@@ -25,6 +26,9 @@ recorrer los flujos de [mantenimiento](../09-flujos/flujo-mantenimiento.md) y
 | App de mantenimiento | 5174 |
 
 ## Arrancar
+
+Necesita [#44](https://github.com/YoelRuso/UrbanMove/pull/44): sin él, Disponibilidad e Inventario rechazan los tokens
+de Identidad y no se puede retirar ningún recurso.
 
 Desde la raíz, con el `.env` de [entorno-local.md](entorno-local.md). El orden importa: los servicios necesitan
 que sus colas existan.
@@ -51,7 +55,8 @@ python src/infra/local/demo_operaciones.py
 ```
 
 Crea sus propios usuarios y recursos, así que se puede repetir. Comprueba permisos, compra idempotente, alta en
-Inventario, una avería y una batería baja hasta la vuelta al servicio, y una recolocación por demanda.
+Inventario y Disponibilidad, una avería y una batería baja hasta la vuelta al servicio, que un vehículo en uso no se
+puede retirar, y una recolocación por demanda. Los viajes se simulan publicando sus eventos.
 
 ## Usar la app
 
@@ -88,6 +93,9 @@ Mientras tanto, la app muestra el error y su correlación solo en Mantenimiento;
 - **La Lambda de expiración registra errores cada minuto:** es normal si Reservas no está levantado.
 - **401 tras reiniciar Identidad:** sin `IDENTIDAD_JWT_PRIVATE_KEY` genera otra clave y los tokens anteriores
   dejan de valer. Hay que volver a entrar.
+- **Disponibilidad no encuentra su base de datos:** el volumen es anterior a ella. Se crea con las tres últimas líneas de
+  `src/infra/local/operaciones-db.sql` en `docker exec -it operaciones-db psql -U postgres`.
+- **503 al retirar:** Disponibilidad no responde o rechaza el token. La orden sigue abierta.
 - **Seguir un caso:** `docker compose --profile operaciones logs | grep <correlationId>`. Cada servicio registra los
   eventos que publica y los que consume con la correlación de la petición que los originó.
 

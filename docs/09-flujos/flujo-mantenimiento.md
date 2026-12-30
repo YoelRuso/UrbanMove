@@ -44,8 +44,22 @@ sequenceDiagram
     end
     O->>O: Abre la orden (OPEN), una activa por recurso
     M->>O: GET /maintenance-orders?status=OPEN
+    opt No hace falta retirarlo
+        M->>O: POST /{id}/cancel
+        O--)A: MaintenanceOrderCancelled · AVAILABLE
+        O--)D: MaintenanceOrderCancelled
+    end
     M->>O: POST /{id}/withdraw
-    O--)A: VehicleWithdrawnForMaintenance · WITHDRAWN
+    O->>A: GET /availability/{resourceId}
+    alt AVAILABLE o LOW_BATTERY
+        A-->>O: 200
+        O--)A: VehicleWithdrawnForMaintenance · WITHDRAWN
+    else RESERVED, IN_USE u otro estado
+        A-->>O: 200
+        O-->>M: 409 RESOURCE_BUSY (la orden sigue OPEN)
+    else Sin respuesta
+        O-->>M: 503 AVAILABILITY_UNREACHABLE (la orden sigue OPEN)
+    end
     M->>O: POST /{id}/tasks (RECHARGE, REPAIR o INSPECTION)
     O--)A: MaintenanceTaskStarted · CHARGING o REPAIRING
     M->>O: POST /{id}/tasks/{taskId}/finish
@@ -55,7 +69,7 @@ sequenceDiagram
     O--)A: VehicleReturnedToService · AVAILABLE
 ```
 
-Las flechas discontinuas son eventos por SNS y SQS. Las que llegan a Disponibilidad son una
+Las flechas discontinuas con punta abierta son eventos por SNS y SQS. Las que llegan a Disponibilidad son una
 [propuesta](../10-equipo/propuesta-operaciones.md): ya se publican, pero Disponibilidad aún no las consume.
 
 ## Detalle técnico
@@ -66,6 +80,8 @@ Las flechas discontinuas son eventos por SNS y SQS. Las que llegan a Disponibili
 - Cada cambio de la orden y su evento se guardan en la misma transacción (outbox): si SNS no responde, el evento
   sale después.
 - Un evento repetido no abre dos órdenes, y dos personas no pueden retirar el mismo recurso a la vez.
+- La consulta a Disponibilidad no bloquea el recurso: alguien puede reservarlo entre la respuesta y el evento. Está abierto
+  en la [propuesta](../10-equipo/propuesta-operaciones.md).
 - Si Mantenimiento está caído, los avisos esperan en `mantenimiento-deteccion-queue`.
 
 ## Guion de demostración
@@ -76,7 +92,7 @@ Con el entorno de [probar-operaciones-en-local.md](../07-devops/probar-operacion
 2. **Batería baja:** publicar un viaje de 85 minutos, que deja la batería estimada en el 15 %.
 3. Retirar el recurso, registrar la tarea y devolverlo al servicio.
 
-`demo_operaciones.py` hace los tres y comprueba cada paso.
+`demo_operaciones.py` hace los tres, intenta además retirar un vehículo en uso y comprueba cada paso.
 
 > PENDIENTE: decidir qué data mart se enseña al final (paso 6).
 

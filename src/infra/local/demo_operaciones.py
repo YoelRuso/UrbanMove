@@ -19,6 +19,7 @@ MAINTENANCE = "http://localhost:8088/api/v1/maintenance-orders"
 RELOCATION = "http://localhost:8089/api/v1/relocation-orders"
 INCIDENTS = "http://localhost:8090/api/v1/incidents"
 INVENTORY = "http://localhost:8085/api/v1/assets"
+AVAILABILITY = "http://localhost:8082/api/v1/availability"
 LOCALSTACK = "http://localhost:4566"
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -108,12 +109,16 @@ def action(headers, url, step, body, expected_status, message):
     return answer
 
 
-def publish_ride(resource_id, minutes):
-    """Publica el final de un viaje, como haría Viajes, a partir del ejemplo de su contrato."""
-    example = ROOT / "contracts" / "events" / "examples" / "RideFinished.json"
+def publish_ride(event_type, resource_id, occurred_at, **payload):
+    """Publica un evento de Viajes, que aquí no se levanta, a partir del ejemplo de su contrato."""
+    example = ROOT / "contracts" / "events" / "examples" / f"{event_type}.json"
     event = json.loads(example.read_text("utf-8"))
-    event.update(eventId=str(uuid.uuid4()), correlationId=str(uuid.uuid4()))
-    event["payload"].update(resourceId=resource_id, durationSeconds=minutes * 60)
+    event.update(
+        eventId=str(uuid.uuid4()),
+        correlationId=str(uuid.uuid4()),
+        occurredAt=occurred_at.isoformat().replace("+00:00", "Z"),
+    )
+    event["payload"].update(resourceId=resource_id, **payload)
     form = urllib.parse.urlencode(
         {
             "Action": "Publish",
@@ -128,7 +133,7 @@ def publish_ride(resource_id, minutes):
         raw=form,
         headers={"Content-Type": "application/x-www-form-urlencoded"} | aws("sns"),
     )
-    check(status == 200, f"Termina un viaje de {minutes} min", answer)
+    check(status == 200, f"Se publica {event_type}", answer)
 
 
 def aws(service):
@@ -163,6 +168,34 @@ def find_order(headers, resource_id):
         o for o in page.get("items", []) if o["status"] in ("OPEN", "IN_PROGRESS")
     ]
     return active[0] if status == 200 and active else None
+
+
+def wait_for_state(headers, resource_id, state):
+    def in_state():
+        status, answer = call("GET", f"{AVAILABILITY}/{resource_id}", None, headers)
+        return status == 200 and answer["state"] == state
+
+    wait_for(f"Disponibilidad lo tiene {state}", in_state)
+
+
+def try_to_withdraw_in_use(headers, resource_id):
+    """Con el vehículo en marcha no se puede retirar. Cancela la orden y devuelve cuándo lo hizo."""
+    status, order = call(
+        "POST",
+        MAINTENANCE,
+        {"resourceId": resource_id, "type": "INSPECTION"},
+        once(headers),
+    )
+    check(status == 201, "Se abre una orden a mano", order)
+    url = f"{MAINTENANCE}/{order['id']}"
+    status, answer = call("POST", f"{url}/withdraw", {}, headers)
+    check(
+        status == 409 and answer["code"] == "RESOURCE_BUSY",
+        "No se puede retirar un vehículo en uso",
+        answer,
+    )
+    cancelled = action(headers, url, "cancel", None, "CANCELLED", "Se cancela la orden")
+    return datetime.fromisoformat(cancelled["closedAt"])
 
 
 def repair(headers, order, task_type):
@@ -210,15 +243,16 @@ def main():
     check(status == 201, "Se compran dos patinetes", bought)
     status, again = call("POST", ACQUISITIONS, purchase, headers)
     check(again.get("id") == bought["id"], "Repetir la petición no compra más", again)
-    dev_headers = {"X-User-Id": str(uuid.uuid4()), "X-Roles": "MAINTENANCE"}
     broken, tired = bought["resourceIds"]
     wait_for(
         "Inventario da de alta los dos",
         lambda: all(
-            call("GET", f"{INVENTORY}/{r}", None, dev_headers)[0] == 200
+            call("GET", f"{INVENTORY}/{r}", None, operator)[0] == 200
             for r in (broken, tired)
         ),
     )
+    for resource in (broken, tired):
+        wait_for_state(operator, resource, "AVAILABLE")
 
     print("3. Mantenimiento por una avería")
     status, incident = call(
@@ -241,7 +275,13 @@ def main():
     )
 
     print("4. Mantenimiento por batería baja")
-    publish_ride(tired, 85)
+    publish_ride("RideStarted", tired, datetime.now(UTC))
+    wait_for_state(operator, tired, "IN_USE")
+    cancelled_at = try_to_withdraw_in_use(operator, tired)
+    # Después de cancelar, aunque los relojes de Docker y del equipo no vayan a la par.
+    ride_end = cancelled_at + timedelta(seconds=1)
+    publish_ride("RideFinished", tired, ride_end, durationSeconds=85 * 60)
+    wait_for_state(operator, tired, "AVAILABLE")
     order = wait_for("Se abre la orden sola", lambda: find_order(operator, tired))
     check(order["reason"] == "LOW_BATTERY", "El motivo es la batería", order)
     repair(operator, order, "RECHARGE")

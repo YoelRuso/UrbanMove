@@ -24,3 +24,7 @@ REVOKE CONNECT ON DATABASE incidencias FROM PUBLIC;
 CREATE ROLE inventario LOGIN PASSWORD 'inventario';
 CREATE DATABASE inventario OWNER inventario;
 REVOKE CONNECT ON DATABASE inventario FROM PUBLIC;
+
+CREATE ROLE disponibilidad LOGIN PASSWORD 'disponibilidad';
+CREATE DATABASE disponibilidad OWNER disponibilidad;
+REVOKE CONNECT ON DATABASE disponibilidad FROM PUBLIC;

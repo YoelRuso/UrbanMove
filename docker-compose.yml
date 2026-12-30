@@ -103,6 +103,7 @@ services:
       <<: *operaciones-env
       DB_URL: jdbc:postgresql://operaciones-db:5432/mantenimiento
       DB_PASSWORD: mantenimiento
+      AVAILABILITY_BASE_URL: http://disponibilidad:8080
 
   recolocacion:
     <<: *operaciones
@@ -122,7 +123,18 @@ services:
       DB_URL: jdbc:postgresql://operaciones-db:5432/incidencias
       DB_PASSWORD: incidencias
 
-  # Da de alta los recursos que se compran. Aún no valida el JWT: se consulta con las cabeceras de desarrollo.
+  # Mantenimiento le pregunta si el recurso está libre antes de retirarlo.
+  disponibilidad:
+    <<: *operaciones
+    build: src/services/disponibilidad
+    ports: ["127.0.0.1:8082:8080"]
+    environment:
+      <<: *operaciones-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://operaciones-db:5432/disponibilidad
+      SPRING_DATASOURCE_USERNAME: disponibilidad
+      SPRING_DATASOURCE_PASSWORD: disponibilidad
+
+  # Da de alta los recursos que se compran.
   inventario:
     <<: *operaciones
     build: src/services/inventario
@@ -132,7 +144,6 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://operaciones-db:5432/inventario
       SPRING_DATASOURCE_USERNAME: inventario
       SPRING_DATASOURCE_PASSWORD: inventario
-      URBANMOVE_AUTH_DEV_HEADERS: "true"
 
 volumes:
   localstack-data:
