@@ -35,6 +35,11 @@ Comparte colores, tipografía y piezas con la app de mantenimiento, para que se 
 pero se diseña primero para el móvil: las secciones van abajo, la reserva tiene cuenta atrás y el viaje,
 cronómetro. Sigue el modo claro u oscuro del sistema.
 
+En «Vehículos» se puede abrir un mapa (Leaflet con OpenStreetMap) con las bicicletas y los patinetes
+libres de cada zona. No sitúa cada vehículo: Disponibilidad solo conoce su zona. La posición de las zonas
+es aproximada y está en `src/data/zones.ts` hasta que exista Catálogo de zonas. El fondo del mapa
+necesita internet; sin él, siguen los recuentos y la lista.
+
 La sesión dura lo que el token, 15 minutos, y se guarda en `sessionStorage`: aguanta una recarga y se
 pierde al cerrar la pestaña. Al caducar, la app pide la contraseña y vuelve a la pantalla donde estaba;
 el viaje en curso no se ve afectado.

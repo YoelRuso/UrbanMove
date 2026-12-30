@@ -167,6 +167,30 @@ describe('user app', () => {
     expect(calls(fetchMock, '/api/v1/availability').at(-1)![0]).toContain('type=SCOOTER')
   })
 
+  it('shows the free vehicles of each zone on the map and filters by the chosen one', async () => {
+    const fetchMock = fakeServices({
+      'GET /api/v1/availability': (url) => {
+        const query = new URLSearchParams(url.split('?')[1])
+        const bikesInPort = query.get('zoneId') === ZONES[2].id && query.get('type') === 'BIKE'
+        return json({ ...page([]), total: bikesInPort ? 120 : 0 })
+      },
+    })
+    const user = await enterAsAna()
+    expect(screen.queryByRole('region', { name: 'Mapa de zonas' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Ver mapa' }))
+    const port = await screen.findByRole('button', { name: /Puerto\s*120\s*bicicletas\s*0\s*patinetes/ })
+    await user.click(port)
+
+    expect(port.getAttribute('aria-pressed')).toBe('true')
+    expect((screen.getByLabelText('Zona') as HTMLSelectElement).value).toBe(ZONES[2].id)
+    await vi.waitFor(() =>
+      expect(calls(fetchMock, '/api/v1/availability').at(-1)![0]).toBe(
+        `/api/v1/availability?size=100&zoneId=${ZONES[2].id}`,
+      ),
+    )
+  })
+
   it('shows the time left to confirm and the time since the ride started', async () => {
     const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
     fakeServices({

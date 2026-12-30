@@ -1,5 +1,7 @@
 const PATHS = {
   vehicles: 'M9 17a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM23 17a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM5 17l4-9h7l3 9M12 17l4-9-1-3h-3M7 5h4',
+  scooter: 'M8 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM22 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM8 18h6l3-5M19 18 16 4h-4',
+  map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2ZM9 4v14m6-12v14',
   reservation: 'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM14 5v3m0 3v2m0 3v3',
   ride: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4l3 2M9 2h6m-3 0v3',
   activity: 'M4 6h.01M9 6h11M4 12h.01M9 12h11M4 18h.01M9 18h11',

@@ -6,6 +6,7 @@ import { Empty } from '../components/Empty'
 import { ErrorNotice } from '../components/ErrorNotice'
 import { Icon } from '../components/Icon'
 import { VehicleDrawing } from '../components/VehicleDrawing'
+import { ZonesMap } from '../components/ZonesMap'
 import { ZONES, zoneName } from '../data/zones'
 import { RESOURCE_LABEL, shortId } from '../format'
 import { useAction } from '../hooks/useAction'
@@ -20,6 +21,7 @@ const TYPES: { value: ResourceType | ''; label: string }[] = [
 export function ResourcesScreen({ user, onReserved }: { user: User; onReserved: () => void }) {
   const [zoneId, setZoneId] = useState('')
   const [type, setType] = useState<ResourceType | ''>('')
+  const [mapOpen, setMapOpen] = useState(false)
   const load = useCallback(
     () => api.availability(user, { zoneId, type: type || undefined }),
     [user, zoneId, type],
@@ -67,7 +69,12 @@ export function ResourcesScreen({ user, onReserved }: { user: User; onReserved: 
             ))}
           </select>
         </label>
+        <button aria-expanded={mapOpen} onClick={() => setMapOpen(!mapOpen)}>
+          <Icon name="map" />
+          {mapOpen ? 'Ocultar mapa' : 'Ver mapa'}
+        </button>
       </div>
+      {mapOpen && <ZonesMap user={user} type={type} zoneId={zoneId} onSelect={setZoneId} />}
       <ErrorNotice message={action.error ?? resources.error} />
       {!resources.data && !resources.error && <p className="loading">Cargando…</p>}
       {resources.data?.items.length === 0 && (

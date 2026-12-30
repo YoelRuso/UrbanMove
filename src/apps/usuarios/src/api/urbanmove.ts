@@ -10,10 +10,10 @@ import type {
   RideStatus,
 } from './types'
 
-const PAGE_SIZE = '100'
+const PAGE_SIZE = 100
 
-function query(params: Record<string, string | undefined>): string {
-  const search = new URLSearchParams({ size: PAGE_SIZE })
+function query(params: Record<string, string | undefined>, size = PAGE_SIZE): string {
+  const search = new URLSearchParams({ size: String(size) })
   for (const [name, value] of Object.entries(params)) {
     if (value) search.set(name, value)
   }
@@ -21,8 +21,10 @@ function query(params: Record<string, string | undefined>): string {
 }
 
 export const api = {
-  availability: (user: User, filter: { zoneId?: string; type?: ResourceType }) =>
-    request<Page<AvailableResource>>(user, `/api/v1/availability${query(filter)}`),
+  availability: (
+    user: User,
+    { size, ...filter }: { zoneId?: string; type?: ResourceType; size?: number },
+  ) => request<Page<AvailableResource>>(user, `/api/v1/availability${query(filter, size)}`),
 
   reservations: (user: User, status?: ReservationStatus) =>
     request<Page<Reservation>>(user, `/api/v1/reservations${query({ status })}`),
