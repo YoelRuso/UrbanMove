@@ -1,0 +1,108 @@
+:root {
+  color-scheme: light dark;
+  --accent: #0f766e;
+  --border: #8884;
+  --danger: #c2410c;
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+header h1 {
+  margin-right: auto;
+}
+
+nav,
+.actions,
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+nav {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.75rem;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+
+button,
+select {
+  font: inherit;
+  padding: 0.45rem 0.8rem;
+  border-radius: 0.4rem;
+}
+
+button {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+button.secondary,
+nav button:not([aria-current]) {
+  background: transparent;
+  color: inherit;
+}
+
+.cards {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  padding: 0.75rem 1rem;
+}
+
+.card span {
+  display: block;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.summary {
+  border-color: var(--accent);
+}
+
+.error {
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  border-radius: 0.4rem;
+  padding: 0.5rem 0.75rem;
+}
