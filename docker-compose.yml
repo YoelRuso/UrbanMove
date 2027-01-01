@@ -1,7 +1,7 @@
 name: urbanmove
 
-# Spike provisional (rama spike/reservas-localstack): LocalStack para SNS/SQS y un PostgreSQL normal para
-# Reservas. Si se acepta el ADR 0003, la base de datos pasaría al RDS de LocalStack creado por Terraform.
+# Entorno local: LocalStack para los servicios de AWS (ADR 0001) y PostgreSQL en contenedores normales, no en el
+# RDS de LocalStack.
 
 # Común a los servicios del perfil "operaciones". Contraseñas y credenciales solo locales, que no son
 # secretos: por eso los puertos se abren solo en este equipo (127.0.0.1).
