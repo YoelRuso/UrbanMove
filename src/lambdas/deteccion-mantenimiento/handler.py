@@ -152,16 +152,21 @@ def check_needs(resource_id, cause):
 def notify_once(facts, closed, need, event_type, payload, cause):
     """Avisa una vez por necesidad desde que se cerró la orden anterior (``closed``).
 
+    El aviso guarda el último viaje que tuvo en cuenta. Si ese viaje es posterior al cierre, el aviso ya es de
+    esta orden aunque el cierre haya llegado después que el viaje.
+
     Se apunta después de publicar. Si falla entre medias, el reintento publica otra vez el mismo ``eventId``.
     """
     resource_id = payload["resourceId"]
-    notice = f"{closed}#{need}"
-    if any(
-        item["sk"]["S"] == f"NOTICE#{notice}" for _, item in facts.get("NOTICE", [])
-    ):
-        return
+    for at, notice in facts.get("NOTICE", []):
+        if not notice["sk"]["S"].endswith(f"#{need}"):
+            continue
+        last_ride = notice.get("lastRide", {"S": ""})["S"]
+        if at == closed or last_ride > closed:
+            return
     publish(event_type, f"{resource_id}:{need}:{closed}", payload, cause)
-    put_fact(resource_id, "NOTICE", closed, need)
+    ride = {"S": last(facts, "RIDE")}
+    put_fact(resource_id, "NOTICE", closed, need, lastRide=ride)
 
 
 def on_ride_finished(event):

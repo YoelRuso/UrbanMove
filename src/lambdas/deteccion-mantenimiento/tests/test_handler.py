@@ -207,6 +207,30 @@ def test_a_cancellation_that_arrives_after_the_next_ride_still_warns(aws):
     assert len(bus.events) == 2
 
 
+def test_a_late_cancellation_does_not_repeat_the_warning(aws):
+    """El viaje es posterior a la cancelación pero llega antes: es un solo aviso, no dos."""
+    _, bus = aws
+    cancelled, after = message("MaintenanceOrderCancelled"), ride(90)
+
+    run(after)
+    run(cancelled)
+    run(ride(1))
+
+    assert len(bus.events) == 1
+
+
+def test_after_a_late_cancellation_the_next_one_warns_again(aws):
+    _, bus = aws
+    cancelled, after = message("MaintenanceOrderCancelled"), ride(90)
+    run(after)
+    run(cancelled)
+
+    run(message("MaintenanceOrderCancelled"), ride(1))
+
+    assert len(bus.events) == 2
+    assert bus.events[0]["eventId"] != bus.events[1]["eventId"]
+
+
 @pytest.mark.parametrize("kind", ["BREAKDOWN", "VANDALISM", "BLOCKED"])
 def test_an_incident_needs_maintenance(aws, kind):
     _, bus = aws
