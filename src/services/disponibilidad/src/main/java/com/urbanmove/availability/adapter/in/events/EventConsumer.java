@@ -45,14 +45,16 @@ public class EventConsumer {
         translated.correlationId().ifPresent(id -> MDC.put(CorrelationId.MDC_KEY, id.toString()));
         try {
             if (translated.event().isEmpty()) {
-                String reason = EventTranslator.PENDING_TRANSITIONS.contains(translated.eventType())
-                        ? "its transition is still pending" : "this service does not consume it";
-                LOG.info("Ignored {} {}: {}", translated.eventType(), translated.eventId(), reason);
+                LOG.info("Ignored {} {}: this service does not consume it", translated.eventType(),
+                        translated.eventId());
                 return;
             }
-            boolean applied = handler.handle(translated.event().get());
-            LOG.info("{} {} {}", applied ? "Applied" : "Discarded duplicate", translated.eventType(),
-                    translated.eventId());
+            String result = switch (handler.handle(translated.event().get())) {
+                case APPLIED -> "Applied";
+                case IGNORED -> "Ignored in the current state";
+                case DUPLICATE -> "Discarded duplicate";
+            };
+            LOG.info("{} {} {}", result, translated.eventType(), translated.eventId());
         } catch (RuntimeException e) {
             // El error que registra después Spring Cloud AWS ya no tiene la correlación del evento: se deja aquí
             // una línea con ella para poder seguir el flujo en los logs. WARN porque el reintento puede salir bien.

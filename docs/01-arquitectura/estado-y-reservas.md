@@ -37,9 +37,8 @@ Solo las del flujo de usuario ([flujo-usuario.md](../09-flujos/flujo-usuario.md)
 | `RideStarted` | `RESERVED` o `AVAILABLE` | `IN_USE` |
 | `RideFinished` | `IN_USE` | `AVAILABLE` |
 
-Las transiciones de mantenimiento (`CHARGING`, `REPAIRING`, `READY_FOR_SERVICE`, `RETIRED`) y las de
-batería baja siguen abiertas en [estados-recurso.md](estados-recurso.md) hasta que se implementen
-sus servicios.
+Las de mantenimiento, batería baja y recolocación se añadieron después y están, con todas las demás, en
+[estados-recurso.md](estados-recurso.md).
 
 ## Mecanismo contra la doble reserva
 

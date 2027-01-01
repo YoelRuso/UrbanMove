@@ -56,7 +56,7 @@ class ResourceJdbcAdapterTest {
         assertThat(repository.updateIfUnchanged(loaded)).isTrue();
         // Otra copia leída antes del cambio ya no puede guardarse: perdería la actualización anterior.
         Resource stale = Resource.restore(resource.id(), resource.type(), resource.zone(), ResourceState.AVAILABLE,
-                0, now);
+                0, now, null);
         stale.reserve(now.plusSeconds(2));
         assertThat(repository.updateIfUnchanged(stale)).isFalse();
 

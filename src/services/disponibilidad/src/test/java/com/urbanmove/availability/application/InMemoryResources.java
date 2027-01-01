@@ -45,7 +45,7 @@ class InMemoryResources implements ResourceRepository, ProcessedEvents {
             return false;
         }
         stored.put(resource.id(), Resource.restore(resource.id(), resource.type(), resource.zone(), resource.state(),
-                resource.version() + 1, resource.updatedAt()));
+                resource.version() + 1, resource.updatedAt(), resource.lowBatteryAt().orElse(null)));
         return true;
     }
 
@@ -80,6 +80,7 @@ class InMemoryResources implements ResourceRepository, ProcessedEvents {
     }
 
     private static Resource copy(Resource r) {
-        return Resource.restore(r.id(), r.type(), r.zone(), r.state(), r.version(), r.updatedAt());
+        return Resource.restore(r.id(), r.type(), r.zone(), r.state(), r.version(), r.updatedAt(),
+                r.lowBatteryAt().orElse(null));
     }
 }

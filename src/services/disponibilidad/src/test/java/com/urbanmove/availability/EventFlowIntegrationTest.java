@@ -107,12 +107,49 @@ class EventFlowIntegrationTest {
     }
 
     @Test
-    void eventsWithPendingTransitionsAreIgnored() {
+    void followsTheMaintenanceFlowFromLowBatteryToTheStreet() {
         consumer.consume(event("VehiclePurchased"));
 
         consumer.consume(event("VehicleBatteryLow"));
+        assertThat(current().state()).isEqualTo(ResourceState.LOW_BATTERY);
 
+        consumer.consume(event("VehicleWithdrawnForMaintenance"));
+        assertThat(current().state()).isEqualTo(ResourceState.WITHDRAWN);
+
+        consumer.consume(event("MaintenanceTaskStarted"));
+        assertThat(current().state()).isEqualTo(ResourceState.CHARGING);
+
+        consumer.consume(event("MaintenanceTaskFinished"));
+        assertThat(current().state()).isEqualTo(ResourceState.READY_FOR_SERVICE);
+
+        consumer.consume(event("VehicleReturnedToService"));
         assertThat(current().state()).isEqualTo(ResourceState.AVAILABLE);
+        assertThat(current().version()).isEqualTo(5);
+    }
+
+    @Test
+    void aCancellationIsComparedWithTheDateOfTheWarning() {
+        String at = "2026-12-02T09:15:30Z";
+        consumer.consume(event("VehiclePurchased"));
+        consumer.consume(event("VehicleBatteryLow").replace(at, "2026-12-02T09:15:30.123456789Z"));
+
+        consumer.consume(event("MaintenanceOrderCancelled").replace(at, "2026-12-02T09:15:30.123456789Z"));
+        assertThat(current().state()).isEqualTo(ResourceState.LOW_BATTERY);
+
+        consumer.consume(event("MaintenanceOrderCancelled").replace(at, "2026-12-02T10:16:00+01:00"));
+        assertThat(current().state()).isEqualTo(ResourceState.AVAILABLE);
+    }
+
+    @Test
+    void anIgnoredEventCountsAsProcessedAndDoesNotTouchTheResource() {
+        consumer.consume(event("VehiclePurchased"));
+        String cancelled = event("MaintenanceOrderCancelled");
+        UUID eventId = UUID.fromString(cancelled.replaceFirst("(?s).*\"eventId\": \"([^\"]+)\".*", "$1"));
+
+        consumer.consume(cancelled);
+
+        assertThat(processed(eventId)).isEqualTo(1);
+        assertThat(current().version()).isZero();
     }
 
     @Test

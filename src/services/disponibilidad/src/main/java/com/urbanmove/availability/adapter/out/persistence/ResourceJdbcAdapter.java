@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +26,7 @@ import java.util.UUID;
 @Component
 class ResourceJdbcAdapter implements ResourceRepository {
 
-    private static final String COLUMNS = "id, type, zone_id, state, version, updated_at";
+    private static final String COLUMNS = "id, type, zone_id, state, version, updated_at, low_battery_at";
     // Los filtros opcionales se resuelven en SQL con "parámetro nulo = sin filtro".
     private static final String RESERVABLE_WHERE = """
             WHERE state = :state
@@ -66,13 +67,15 @@ class ResourceJdbcAdapter implements ResourceRepository {
     public boolean updateIfUnchanged(Resource r) {
         return jdbc.sql("""
                         UPDATE resource
-                           SET zone_id = :zone, state = :state, version = version + 1, updated_at = :updatedAt
+                           SET zone_id = :zone, state = :state, version = version + 1, updated_at = :updatedAt,
+                               low_battery_at = :lowBatteryAt
                          WHERE id = :id AND version = :version
                         """)
                 .param("id", r.id().value())
                 .param("zone", r.zone().value())
                 .param("state", r.state().name())
                 .param("updatedAt", Timestamp.from(r.updatedAt()))
+                .param("lowBatteryAt", r.lowBatteryAt().map(Timestamp::from).orElse(null), Types.TIMESTAMP)
                 .param("version", r.version())
                 .update() == 1;
     }
@@ -117,12 +120,14 @@ class ResourceJdbcAdapter implements ResourceRepository {
     }
 
     private static Resource toDomain(ResultSet rs) throws SQLException {
+        Timestamp lowBatteryAt = rs.getTimestamp("low_battery_at");
         return Resource.restore(
                 new ResourceId(rs.getObject("id", UUID.class)),
                 ResourceType.valueOf(rs.getString("type")),
                 new ZoneId(rs.getObject("zone_id", UUID.class)),
                 ResourceState.valueOf(rs.getString("state")),
                 rs.getLong("version"),
-                rs.getTimestamp("updated_at").toInstant());
+                rs.getTimestamp("updated_at").toInstant(),
+                lowBatteryAt == null ? null : lowBatteryAt.toInstant());
     }
 }

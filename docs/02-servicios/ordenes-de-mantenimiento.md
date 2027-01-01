@@ -108,8 +108,7 @@ PostgreSQL, con una base de datos propia ([acuerdos.md](../10-equipo/acuerdos.md
 - Diagrama de secuencia de la retirada en [flujo-mantenimiento.md](../09-flujos/flujo-mantenimiento.md).
 - Depende de [#44](https://github.com/YoelRuso/UrbanMove/pull/44): sin él, Disponibilidad rechaza el token del operario
   y no se puede retirar nada.
-- Falta: que Disponibilidad reaccione a estos eventos
-  ([propuesta-operaciones.md](../10-equipo/propuesta-operaciones.md)) y borrar las filas publicadas del outbox.
+- Falta: borrar las filas publicadas del outbox.
 
 ## 10. Relacionado
 

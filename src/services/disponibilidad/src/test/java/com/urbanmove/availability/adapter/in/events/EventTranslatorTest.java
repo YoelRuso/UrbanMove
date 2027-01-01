@@ -2,6 +2,7 @@ package com.urbanmove.availability.adapter.in.events;
 
 import com.urbanmove.availability.application.port.in.ResourceEvent;
 import com.urbanmove.availability.contract.Contracts;
+import com.urbanmove.availability.domain.MaintenanceTaskType;
 import com.urbanmove.availability.domain.ResourceType;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -20,7 +21,9 @@ class EventTranslatorTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"VehiclePurchased", "VehicleReserved", "ReservationCancelled", "ReservationExpired",
-            "RideStarted", "RideFinished"})
+            "RideStarted", "RideFinished", "VehicleBatteryLow", "VehicleWithdrawnForMaintenance",
+            "MaintenanceTaskStarted", "MaintenanceTaskFinished", "VehicleReturnedToService",
+            "MaintenanceOrderCancelled", "VehicleRelocated"})
     void translatesEveryContractExampleThatChangesTheState(String eventType) {
         EventTranslator.Translated translated = translator.translate(Contracts.eventExample(eventType));
 
@@ -42,12 +45,19 @@ class EventTranslatorTest {
         var finished = (ResourceEvent.RideFinished) translator
                 .translate(Contracts.eventExample("RideFinished")).event().orElseThrow();
         assertThat(finished.destination().value()).isEqualTo(UUID.fromString("22223333-4444-4555-8666-777788889999"));
+
+        var started = (ResourceEvent.MaintenanceTaskStarted) translator
+                .translate(Contracts.eventExample("MaintenanceTaskStarted")).event().orElseThrow();
+        assertThat(started.taskType()).isEqualTo(MaintenanceTaskType.RECHARGE);
+
+        var relocated = (ResourceEvent.VehicleRelocated) translator
+                .translate(Contracts.eventExample("VehicleRelocated")).event().orElseThrow();
+        assertThat(relocated.destination().value()).isEqualTo(UUID.fromString("11112222-3333-4444-5555-666677778888"));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"VehicleBatteryLow", "VehicleWithdrawnForMaintenance", "VehicleReturnedToService",
-            "UserRegistered"})
-    void eventsWithoutAnAgreedTransitionAreNotTranslated(String eventType) {
+    @ValueSource(strings = {"MaintenanceRequired", "RelocationOrderCompleted", "UserRegistered"})
+    void eventsThatDoNotChangeTheResourceAreNotTranslated(String eventType) {
         EventTranslator.Translated translated = translator.translate(Contracts.eventExample(eventType));
 
         assertThat(translated.event()).isEmpty();
@@ -67,6 +77,14 @@ class EventTranslatorTest {
 
         assertThatThrownBy(() -> translator.translate(v2)).isInstanceOf(UnsupportedEventException.class)
                 .hasMessageContaining("schemaVersion 2");
+    }
+
+    @Test
+    void rejectsAnUnknownTaskType() {
+        String unknown = Contracts.eventExample("MaintenanceTaskStarted").replace("RECHARGE", "PAINT");
+
+        assertThatThrownBy(() -> translator.translate(unknown)).isInstanceOf(UnsupportedEventException.class)
+                .hasMessageContaining("Unknown taskType PAINT");
     }
 
     @Test
