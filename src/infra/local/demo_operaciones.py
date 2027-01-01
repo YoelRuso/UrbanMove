@@ -119,6 +119,9 @@ def publish_ride(event_type, resource_id, occurred_at, **payload):
         occurredAt=occurred_at.isoformat().replace("+00:00", "Z"),
     )
     event["payload"].update(resourceId=resource_id, **payload)
+    if event_type == "RideStarted":
+        # La reserva del ejemplo no existe: con ella, el mensaje acabaría en la DLQ de Reservas.
+        event["payload"]["reservationId"] = None
     form = urllib.parse.urlencode(
         {
             "Action": "Publish",
@@ -170,12 +173,17 @@ def find_order(headers, resource_id):
     return active[0] if status == 200 and active else None
 
 
-def wait_for_state(headers, resource_id, state):
+def wait_for_state(headers, resource_id, state, zone=None):
     def in_state():
         status, answer = call("GET", f"{AVAILABILITY}/{resource_id}", None, headers)
-        return status == 200 and answer["state"] == state
+        return (
+            status == 200
+            and answer["state"] == state
+            and zone in (None, answer["zoneId"])
+        )
 
-    wait_for(f"Disponibilidad lo tiene {state}", in_state)
+    where = " en su nueva zona" if zone else ""
+    wait_for(f"Disponibilidad lo tiene {state}{where}", in_state)
 
 
 def try_to_withdraw_in_use(headers, resource_id):
@@ -203,6 +211,7 @@ def repair(headers, order, task_type):
     url = f"{MAINTENANCE}/{order['id']}"
     action(headers, url, "assign", None, "OPEN", "Se asigna la orden")
     action(headers, url, "withdraw", None, "IN_PROGRESS", "Se retira el recurso")
+    wait_for_state(headers, order["resourceId"], "WITHDRAWN")
     status, answer = call(
         "POST", f"{url}/return", {"zoneId": UNIVERSITY}, once(headers)
     )
@@ -220,6 +229,7 @@ def repair(headers, order, task_type):
         "Termina la tarea",
     )
     action(headers, url, "return", {"zoneId": UNIVERSITY}, "COMPLETED", "Vuelve")
+    wait_for_state(headers, order["resourceId"], "AVAILABLE", UNIVERSITY)
 
 
 def main():
@@ -281,12 +291,24 @@ def main():
     # Después de cancelar, aunque los relojes de Docker y del equipo no vayan a la par.
     ride_end = cancelled_at + timedelta(seconds=1)
     publish_ride("RideFinished", tired, ride_end, durationSeconds=85 * 60)
-    wait_for_state(operator, tired, "AVAILABLE")
+    wait_for_state(operator, tired, "LOW_BATTERY")
     order = wait_for("Se abre la orden sola", lambda: find_order(operator, tired))
     check(order["reason"] == "LOW_BATTERY", "El motivo es la batería", order)
     repair(operator, order, "RECHARGE")
 
     print("5. Recolocación por demanda")
+    bikes = {
+        "resourceType": "BIKE",
+        "model": "Demo B1",
+        "quantity": 3,
+        "initialZoneId": UNIVERSITY,
+    }
+    status, bought = call("POST", ACQUISITIONS, bikes, once(operator))
+    check(status == 201, "Se compran tres bicicletas en Universidad", bought)
+    moved = bought["resourceIds"]
+    for resource in moved:
+        wait_for_state(operator, resource, "AVAILABLE")
+
     active = f"{RELOCATION}?toZoneId={CENTRE}&size=100"
 
     def open_orders():
@@ -309,7 +331,6 @@ def main():
     url = f"{RELOCATION}/{order['id']}"
     action(operator, url, "assign", None, "ASSIGNED", "Se asigna la orden")
     action(operator, url, "start", None, "IN_PROGRESS", "Empieza el traslado")
-    moved = [str(uuid.uuid4()) for _ in range(3)]
     action(
         operator,
         url,
@@ -318,6 +339,8 @@ def main():
         "COMPLETED",
         "Se completa con las 3 que cabían",
     )
+    for resource in moved:
+        wait_for_state(operator, resource, "AVAILABLE", CENTRE)
     print("Todo correcto.")
 
 
