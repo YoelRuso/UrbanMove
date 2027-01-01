@@ -52,7 +52,7 @@ paths:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '503':
-          description: 'AVAILABILITY_UNREACHABLE: Disponibilidad no responde. No se reserva.'
+          description: 'AVAILABILITY_UNREACHABLE: Disponibilidad no responde y no se reserva. IDENTITY_UNREACHABLE: no se puede validar el token.'
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -82,6 +82,7 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '503': {$ref: '#/components/responses/IdentityUnreachable'}
   /api/v1/reservations/{id}:
     get:
       tags: [reservations]
@@ -103,6 +104,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/IdentityUnreachable'}
   /api/v1/reservations/{id}/confirm:
     post:
       tags: [reservations]
@@ -122,6 +124,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/InvalidState'}
+        '503': {$ref: '#/components/responses/IdentityUnreachable'}
   /api/v1/reservations/{id}/cancel:
     post:
       tags: [reservations]
@@ -141,6 +144,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/InvalidState'}
+        '503': {$ref: '#/components/responses/IdentityUnreachable'}
   /internal/v1/reservations/expire:
     post:
       tags: [internal]
@@ -163,6 +167,7 @@ paths:
                   expired: {type: integer, minimum: 0}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '503': {$ref: '#/components/responses/IdentityUnreachable'}
 components:
   securitySchemes:
     bearerAuth:
@@ -254,6 +259,11 @@ components:
           schema: {$ref: '#/components/schemas/Problem'}
     Unauthorized:
       description: Sin token o token no válido.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    IdentityUnreachable:
+      description: 'IDENTITY_UNREACHABLE: no se ha podido leer la clave pública de Identidad para validar el token.'
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}

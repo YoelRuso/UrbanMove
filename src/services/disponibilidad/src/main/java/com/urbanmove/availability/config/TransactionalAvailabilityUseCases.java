@@ -2,6 +2,7 @@ package com.urbanmove.availability.config;
 
 import com.urbanmove.availability.application.AvailabilityService;
 import com.urbanmove.availability.application.port.in.AvailabilityQueries;
+import com.urbanmove.availability.application.port.in.EventOutcome;
 import com.urbanmove.availability.application.port.in.PageQuery;
 import com.urbanmove.availability.application.port.in.PageResult;
 import com.urbanmove.availability.application.port.in.Requester;
@@ -42,11 +43,11 @@ class TransactionalAvailabilityUseCases implements AvailabilityQueries, Resource
     }
 
     @Override
-    public boolean handle(ResourceEvent event) {
-        boolean applied = Boolean.TRUE.equals(tx.execute(status -> delegate.handle(event)));
-        if (applied) {
+    public EventOutcome handle(ResourceEvent event) {
+        EventOutcome outcome = tx.execute(status -> delegate.handle(event));
+        if (outcome == EventOutcome.APPLIED) {
             metrics.refresh();
         }
-        return applied;
+        return outcome;
     }
 }

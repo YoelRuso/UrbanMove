@@ -16,6 +16,9 @@ corrigen los dos en el mismo cambio.
 
 Roles: `USER`, `MAINTENANCE`, `ADMIN` y `SYSTEM` (llamadas internas, como la de la Lambda de expiración).
 
+Todo endpoint que exige token responde 401 `UNAUTHENTICATED` si falta o no es válido, y 503
+`IDENTITY_UNREACHABLE` si el servicio no puede leer la clave pública con la que comprobarlo.
+
 ## Identidad
 
 | Método y ruta | Quién | Respuesta |
@@ -33,7 +36,7 @@ No tiene escrituras: el estado del recurso cambia solo por eventos.
 | Método y ruta | Quién | Respuesta |
 |---|---|---|
 | `GET /api/v1/availability?zoneId=&type=&page=&size=` | `USER` | 200 con una página de `resourceId`, `type` y `zoneId` de los recursos reservables |
-| `GET /api/v1/availability/{resourceId}` | `USER`, `SYSTEM` | 200 con `resourceId`, `reservable`, `state` y `zoneId`. 404 si no existe |
+| `GET /api/v1/availability/{resourceId}` | `USER`, `MAINTENANCE`, `ADMIN`, `SYSTEM` | 200 con `resourceId`, `reservable`, `state` y `zoneId`. 404 si no existe |
 
 ## Inventario
 

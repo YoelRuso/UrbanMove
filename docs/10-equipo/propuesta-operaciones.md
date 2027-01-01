@@ -52,18 +52,22 @@ Joel está de acuerdo (29 de diciembre de 2026).
 | `VehicleBatteryLow` | La Lambda de detección, estimando la batería por los minutos de viaje | No hay Telemetría. Se desactiva con una variable el día que exista |
 | `DemandHotspotDetected` | La Lambda de recolocación, al actualizarse el data mart de demanda | La regla queda en un solo sitio y Analítica no depende de ella |
 
-## Transiciones que tendría que aceptar Disponibilidad
+## Transiciones que acepta Disponibilidad
 
 | Evento | Desde | Hacia |
 |---|---|---|
 | `VehicleBatteryLow` | `AVAILABLE` | `LOW_BATTERY` |
-| `VehicleWithdrawnForMaintenance` | `AVAILABLE`, `LOW_BATTERY` | `WITHDRAWN` |
+| `VehicleWithdrawnForMaintenance` | `AVAILABLE`, `LOW_BATTERY`, `RESERVED` | `WITHDRAWN` |
 | `MaintenanceTaskStarted` con `RECHARGE` | `WITHDRAWN`, `READY_FOR_SERVICE` | `CHARGING` |
 | `MaintenanceTaskStarted` con `REPAIR` o `INSPECTION` | `WITHDRAWN`, `READY_FOR_SERVICE` | `REPAIRING` |
 | `MaintenanceTaskFinished` | `CHARGING`, `REPAIRING` | `READY_FOR_SERVICE` |
 | `VehicleReturnedToService` | `READY_FOR_SERVICE` | `AVAILABLE`, en `zoneId` |
 | `MaintenanceOrderCancelled` | `LOW_BATTERY` | `AVAILABLE` |
-| `VehicleRelocated` | `AVAILABLE`, `RESERVED` | El mismo; solo cambia la zona a `toZoneId` |
+| `VehicleRelocated` | `AVAILABLE`, `RESERVED`, `LOW_BATTERY` | El mismo; solo cambia la zona a `toZoneId` |
+
+Joel las acepta, como responsable de Disponibilidad, y están implementadas. Ha añadido dos estados de
+origen: `RESERVED` en la retirada (se explica abajo) y `LOW_BATTERY` en `VehicleRelocated`, para que un
+recurso con poca batería que se mueve no siga figurando en la zona antigua.
 
 - `VehicleBatteryLow` puede llegar antes que el `RideFinished` que lo provocó: si el recurso sigue `IN_USE`, se
   reintenta. En los demás estados se ignora, sin error.
@@ -88,9 +92,9 @@ Antes de retirar, Mantenimiento consulta `GET /api/v1/availability/{resourceId}`
 La consulta no bloquea el recurso: si alguien lo reserva entre la consulta y la llegada de
 `VehicleWithdrawnForMaintenance`, Disponibilidad lo recibirá en `RESERVED`.
 
-> PENDIENTE: decidir qué hace Disponibilidad en ese caso. Si lo rechaza, el evento acaba en la DLQ y el recurso
-> vuelve a `AVAILABLE` estando en el taller. La alternativa es aceptar la retirada desde cualquier estado e ignorar
-> después la caducidad de la reserva o el fin del viaje.
+Decidido por Joel: en ese caso acepta la retirada e ignora después la cancelación o la caducidad de esa reserva. Si
+la rechazara, el evento acabaría en la DLQ y el recurso volvería a `AVAILABLE` estando en el taller. En `IN_USE` sí
+la rechaza, porque el recurso está en la calle.
 
 ## Repetir una `Idempotency-Key` con otros datos
 
@@ -101,7 +105,6 @@ Reservas. Con los mismos datos se devuelve la respuesta original.
 
 | Quién | Qué | Si no se hace |
 |---|---|---|
-| Joel | Aceptar esas transiciones y leer esas tres colas en Disponibilidad | Un recurso retirado sigue saliendo como reservable |
 | Joel | Fusionar [#44](https://github.com/YoelRuso/UrbanMove/pull/44): valida el JWT, admite CORS y deja a `MAINTENANCE` y `ADMIN` consultar un recurso | Mantenimiento no puede retirar nada: la consulta da 503 |
 | Sergio | Escribir el data mart de demanda con el formato que describe [recolocacion.md](../04-lambdas/recolocacion.md) | La Lambda no se dispara. Mientras tanto se prueba con datos de ejemplo |
 | Sergio | Decidir qué eventos nuevos guarda Historial | Faltarán incidencias y tareas en el historial |

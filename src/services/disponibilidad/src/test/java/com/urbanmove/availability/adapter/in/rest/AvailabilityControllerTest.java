@@ -6,6 +6,7 @@ import com.urbanmove.availability.application.port.in.AvailabilityQueries;
 import com.urbanmove.availability.application.port.in.PageQuery;
 import com.urbanmove.availability.application.port.in.PageResult;
 import com.urbanmove.availability.application.port.in.ReservableFilter;
+import com.urbanmove.availability.config.AuthConfig;
 import com.urbanmove.availability.contract.Contracts;
 import com.urbanmove.availability.domain.Resource;
 import com.urbanmove.availability.domain.ResourceId;
@@ -34,7 +35,7 @@ import static org.mockito.Mockito.when;
 
 /** Prueba el adaptador REST: rutas, códigos, cuerpo según el OpenAPI y traducción de errores. */
 @WebMvcTest(AvailabilityController.class)
-@Import(RequesterResolver.class)
+@Import({RequesterResolver.class, AuthConfig.class})
 @TestPropertySource(properties = "urbanmove.auth.dev-headers=true")
 class AvailabilityControllerTest {
 

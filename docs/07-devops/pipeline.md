@@ -39,18 +39,19 @@ Fichero [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Se ejecuta
 
 | Job | Qué comprueba | Falla si |
 |---|---|---|
-| Detectar servicios y Lambdas | Busca `src/services/<servicio>/pom.xml` y `src/lambdas/<lambda>/` con `requirements.txt` o `pyproject.toml` | Nunca: solo prepara la lista |
+| Detectar servicios, Lambdas y apps | Busca `src/services/<servicio>/pom.xml`, `src/lambdas/<lambda>/` con `requirements.txt` o `pyproject.toml` y `src/apps/<app>/package-lock.json` | Nunca: solo prepara la lista |
 | Servicio `<servicio>` | `./mvnw verify` (tests unitarios, de integración con Testcontainers y de contrato), PMD con sus reglas por defecto, hadolint y `docker build` si hay `Dockerfile` | Falla un test, PMD encuentra un problema o la imagen no se construye |
 | Lambda `<lambda>` | `ruff check`, `ruff format --check` y `pytest` si hay carpeta `tests/` | Falla el lint, el formato o un test |
+| App `<app>` | `npm ci` y los scripts `lint`, `test` y `build` | Falla cualquiera de ellos |
 | Contratos | [`validate_contracts.py`](../../src/contracts/tools/validate_contracts.py): esquemas 2020-12 válidos, cada ejemplo cumple su esquema, cada evento tiene ejemplo y cada OpenAPI es válido y sin claves repetidas | Algún contrato no es válido |
 | Lint del repositorio | actionlint en los workflows y ruff en el resto del Python | Un workflow o un script no pasa |
 | Terraform | `fmt -check` y `validate` de cada carpeta de `src/infra/`, sin backend ni credenciales | Formato o configuración no válidos |
 | Secretos (gitleaks) | Todo el historial de git, con los valores ocultos en el log | Encuentra un posible secreto |
 | CI completo | Resume los anteriores en un solo check | Alguno ha fallado |
 
-**Añadir un servicio o una Lambda no requiere tocar el workflow.** Basta con que el proyecto esté en
-su carpeta: un servicio con `pom.xml` y `mvnw` (con permiso de ejecución), y una Lambda con
-`requirements.txt` o `pyproject.toml` y sus tests en `tests/`. El nombre de la carpeta debe ir en
+**Añadir un servicio, una Lambda o una app no requiere tocar el workflow.** Basta con que el proyecto esté en
+su carpeta: un servicio con `pom.xml` y `mvnw` (con permiso de ejecución), una Lambda con
+`requirements.txt` o `pyproject.toml` y sus tests en `tests/`, y una app con `package-lock.json`. El nombre de la carpeta debe ir en
 minúsculas, con cifras y guiones. Antes de abrir el PR conviene ejecutar en local lo mismo que el
 pipeline: `./mvnw verify pmd:check` en un servicio, o `ruff check .`, `ruff format --check .` y
 `pytest` en una Lambda.

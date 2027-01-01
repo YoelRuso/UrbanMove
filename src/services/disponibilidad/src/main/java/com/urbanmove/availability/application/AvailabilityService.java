@@ -1,6 +1,7 @@
 package com.urbanmove.availability.application;
 
 import com.urbanmove.availability.application.port.in.AvailabilityQueries;
+import com.urbanmove.availability.application.port.in.EventOutcome;
 import com.urbanmove.availability.application.port.in.PageQuery;
 import com.urbanmove.availability.application.port.in.PageResult;
 import com.urbanmove.availability.application.port.in.Requester;
@@ -44,36 +45,46 @@ public class AvailabilityService implements AvailabilityQueries, ResourceEventHa
 
     @Override
     public Resource get(ResourceId id, Requester requester) {
-        if (!requester.hasAny(Role.USER, Role.SYSTEM)) {
-            throw new AccessDeniedException("Reading a resource requires role USER or SYSTEM");
+        if (!requester.hasAny(Role.USER, Role.MAINTENANCE, Role.ADMIN, Role.SYSTEM)) {
+            throw new AccessDeniedException("Reading a resource requires a role");
         }
         return resources.findById(id).orElseThrow(() -> new ResourceNotFoundException(id));
     }
 
     @Override
-    public boolean handle(ResourceEvent event) {
+    public EventOutcome handle(ResourceEvent event) {
         Instant now = clock.instant();
         if (!processedEvents.markProcessed(event.eventId(), event.eventType(), now)) {
-            return false;
+            return EventOutcome.DUPLICATE;
         }
         if (event instanceof ResourceEvent.VehiclePurchased purchased) {
             register(purchased, now);
-            return true;
+            return EventOutcome.APPLIED;
         }
         Resource resource = resources.findById(event.resourceId())
                 .orElseThrow(() -> new ResourceNotFoundException(event.resourceId()));
-        switch (event) {
+        boolean changed = switch (event) {
             case ResourceEvent.VehicleReserved e -> resource.reserve(now);
             case ResourceEvent.ReservationCancelled e -> resource.releaseReservation(e.eventType(), now);
             case ResourceEvent.ReservationExpired e -> resource.releaseReservation(e.eventType(), now);
             case ResourceEvent.RideStarted e -> resource.startRide(now);
             case ResourceEvent.RideFinished e -> resource.finishRide(e.destination(), now);
+            case ResourceEvent.VehicleBatteryLow e -> resource.reportLowBattery(e.occurredAt(), now);
+            case ResourceEvent.VehicleWithdrawnForMaintenance e -> resource.withdraw(now);
+            case ResourceEvent.MaintenanceTaskStarted e -> resource.startMaintenanceTask(e.taskType(), now);
+            case ResourceEvent.MaintenanceTaskFinished e -> resource.finishMaintenanceTask(now);
+            case ResourceEvent.VehicleReturnedToService e -> resource.returnToService(e.destination(), now);
+            case ResourceEvent.MaintenanceOrderCancelled e -> resource.cancelMaintenance(e.occurredAt(), now);
+            case ResourceEvent.VehicleRelocated e -> resource.relocate(e.destination(), now);
             case ResourceEvent.VehiclePurchased e -> throw new IllegalStateException("handled above");
+        };
+        if (!changed) {
+            return EventOutcome.IGNORED;
         }
         if (!resources.updateIfUnchanged(resource)) {
             throw new ConcurrentResourceUpdateException(resource.id());
         }
-        return true;
+        return EventOutcome.APPLIED;
     }
 
     private void register(ResourceEvent.VehiclePurchased event, Instant now) {

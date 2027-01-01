@@ -1,7 +1,8 @@
 # Integración continua de UrbanMove (§10). Se ejecuta en cada PR hacia develop o main y en cada push
-# a esas ramas. Detecta solo los microservicios (src/services/<servicio>/pom.xml) y las Lambdas
-# (src/lambdas/<lambda>/ con requirements.txt o pyproject.toml): un servicio nuevo entra en el
-# pipeline sin tocar este fichero. Explicación y decisiones en docs/07-devops/pipeline.md.
+# a esas ramas. Detecta solo los microservicios (src/services/<servicio>/pom.xml), las Lambdas
+# (src/lambdas/<lambda>/ con requirements.txt o pyproject.toml) y las apps
+# (src/apps/<app>/package-lock.json): uno nuevo entra en el pipeline sin tocar este fichero.
+# Explicación y decisiones en docs/07-devops/pipeline.md.
 
 name: CI
 
@@ -24,6 +25,7 @@ env:
   # Versiones fijadas de las herramientas. Las imágenes van por digest para que no cambien sin un PR.
   JAVA_VERSION: "25"
   PYTHON_VERSION: "3.14"
+  NODE_VERSION: "24"
   TERRAFORM_VERSION: "1.16.6"
   RUFF_VERSION: "0.17.6"
   PYTEST_VERSION: "9.2.0"
@@ -33,12 +35,13 @@ env:
 
 jobs:
   discover:
-    name: Detectar servicios y Lambdas
+    name: Detectar servicios, Lambdas y apps
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       services: ${{ steps.find.outputs.services }}
       lambdas: ${{ steps.find.outputs.lambdas }}
+      apps: ${{ steps.find.outputs.apps }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,8 +62,13 @@ jobs:
           lambdas=$(list src/lambdas requirements.txt pyproject.toml)
           echo "Servicios: $services"
           echo "Lambdas: $lambdas"
-          echo "services=$services" >> "$GITHUB_OUTPUT"
-          echo "lambdas=$lambdas" >> "$GITHUB_OUTPUT"
+          apps=$(list src/apps package-lock.json)
+          echo "Apps: $apps"
+          {
+            echo "services=$services"
+            echo "lambdas=$lambdas"
+            echo "apps=$apps"
+          } >> "$GITHUB_OUTPUT"
 
   java:
     name: Servicio ${{ matrix.service }}
@@ -145,6 +153,37 @@ jobs:
             echo "::warning::La Lambda no tiene carpeta tests/"
           fi
 
+  apps:
+    name: App ${{ matrix.app }}
+    needs: discover
+    if: needs.discover.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.discover.outputs.apps) }}
+    defaults:
+      run:
+        working-directory: src/apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: src/apps/${{ matrix.app }}/package-lock.json
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Tests
+        run: npm test
+      - name: Compilar
+        run: npm run build
+
   contracts:
     name: Contratos
     runs-on: ubuntu-latest
@@ -223,7 +262,7 @@ jobs:
     name: CI completo
     # Un único check que resume los demás, para exigirlo en la protección de ramas cuando se active.
     if: always()
-    needs: [discover, java, lambdas, contracts, lint, terraform, secrets]
+    needs: [discover, java, lambdas, apps, contracts, lint, terraform, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

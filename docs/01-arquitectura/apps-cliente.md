@@ -25,6 +25,20 @@ concretos se definen en cada ficha.
 | Finalizar el viaje indicando zona de destino | [Viajes](../02-servicios/viajes.md) |
 | Consultar el historial personal de reservas y viajes | [Historial](../02-servicios/historial.md) |
 
+**Estado (13 de diciembre de 2026):** primera versión en
+[`src/apps/usuarios`](../../src/apps/usuarios) (React, TypeScript y Vite). Permite ver los vehículos
+libres, reservar, confirmar, cancelar, iniciar y finalizar el viaje, y listar las reservas y viajes
+propios. Usa las APIs de Disponibilidad, Reservas y Viajes. Cómo probarla:
+[probar-app-usuarios-en-local.md](../07-devops/probar-app-usuarios-en-local.md).
+
+Falta:
+
+- Registro e inicio de sesión: hasta que exista Identidad se elige un usuario de prueba y se envían
+  las cabeceras `X-User-Id` y `X-Roles`.
+- Historial: la pantalla «Mi actividad» lee de Reservas y Viajes hasta que exista Historial.
+- Zonas: la lista es fija en la app hasta que exista Catálogo de zonas.
+- CORS en los servicios: en local lo evita el proxy de Vite.
+
 ## 2. App de mantenimiento y operaciones (§3.2)
 
 | Funcionalidad | Servicio responsable (§4.1) |

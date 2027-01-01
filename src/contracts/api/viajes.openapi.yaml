@@ -57,7 +57,7 @@ paths:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '503':
-          description: Reservas o Disponibilidad no responden. El usuario reintenta.
+          description: 'Reservas o Disponibilidad no responden, y el usuario reintenta. IDENTITY_UNREACHABLE: no se puede validar el token.'
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -83,6 +83,7 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '503': {$ref: '#/components/responses/IdentityUnreachable'}
   /api/v1/rides/{id}:
     get:
       tags: [rides]
@@ -101,6 +102,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/IdentityUnreachable'}
   /api/v1/rides/{id}/finish:
     post:
       tags: [rides]
@@ -142,7 +144,7 @@ paths:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '503':
-          description: 'ZONES_UNREACHABLE: Zonas no responde. El usuario reintenta.'
+          description: 'ZONES_UNREACHABLE: Zonas no responde, y el usuario reintenta. IDENTITY_UNREACHABLE: no se puede validar el token.'
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -252,6 +254,11 @@ components:
           schema: {$ref: '#/components/schemas/Problem'}
     Unauthorized:
       description: Sin token o token no válido.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    IdentityUnreachable:
+      description: 'IDENTITY_UNREACHABLE: no se ha podido leer la clave pública de Identidad para validar el token.'
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}

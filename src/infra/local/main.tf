@@ -26,6 +26,7 @@ provider "aws" {
   s3_use_path_style           = true
 
   endpoints {
+    dynamodb  = var.localstack_endpoint
     iam       = var.localstack_endpoint
     lambda    = var.localstack_endpoint
     s3        = var.localstack_endpoint

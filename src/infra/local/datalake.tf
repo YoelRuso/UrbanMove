@@ -4,6 +4,12 @@
 locals {
   ingestion_topics = {
     adquisiciones = aws_sns_topic.adquisiciones_events.arn
+    demanda       = aws_sns_topic.demanda_events.arn
+    deteccion     = aws_sns_topic.deteccion_events.arn
+    identidad     = aws_sns_topic.identidad_events.arn
+    incidencias   = aws_sns_topic.incidencias_events.arn
+    mantenimiento = aws_sns_topic.mantenimiento_events.arn
+    recolocacion  = aws_sns_topic.recolocacion_events.arn
     reservas      = aws_sns_topic.reservas_events.arn
     viajes        = aws_sns_topic.viajes_events.arn
   }
