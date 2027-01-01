@@ -1,5 +1,5 @@
-# Spike provisional: bus de eventos de Reservas en LocalStack según la propuesta del ADR 0002
-# (SNS + SQS con DLQ), que aún no está aceptada. Los nombres son provisionales.
+# Proveedores de la infraestructura local. Todo se crea en LocalStack, nunca en AWS. El bus (ADR 0002), el Data
+# Lake y las Lambdas están en los demás ficheros de esta carpeta.
 
 terraform {
   required_version = "~> 1.16.0"
@@ -35,46 +35,4 @@ provider "aws" {
     sqs       = var.localstack_endpoint
     sts       = var.localstack_endpoint
   }
-}
-
-resource "aws_sns_topic" "reservations_events" {
-  name = "reservations-events"
-}
-
-resource "aws_sqs_queue" "reservations_events_dlq" {
-  name                      = "reservations-events-dlq"
-  message_retention_seconds = 1209600
-}
-
-# Cola de ejemplo de un consumidor (p. ej. Historial) suscrita al tópico de Reservas.
-resource "aws_sqs_queue" "reservations_events" {
-  name                       = "reservations-events-consumer"
-  visibility_timeout_seconds = 30
-
-  redrive_policy = jsonencode({
-    deadLetterTargetArn = aws_sqs_queue.reservations_events_dlq.arn
-    maxReceiveCount     = 3
-  })
-}
-
-resource "aws_sqs_queue_policy" "allow_sns" {
-  queue_url = aws_sqs_queue.reservations_events.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Service = "sns.amazonaws.com" }
-      Action    = "sqs:SendMessage"
-      Resource  = aws_sqs_queue.reservations_events.arn
-      Condition = { ArnEquals = { "aws:SourceArn" = aws_sns_topic.reservations_events.arn } }
-    }]
-  })
-}
-
-resource "aws_sns_topic_subscription" "reservations_to_queue" {
-  topic_arn            = aws_sns_topic.reservations_events.arn
-  protocol             = "sqs"
-  endpoint             = aws_sqs_queue.reservations_events.arn
-  raw_message_delivery = true
 }
