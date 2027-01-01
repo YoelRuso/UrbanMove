@@ -15,6 +15,7 @@ import com.urbanmove.rides.application.port.in.Requester;
 import com.urbanmove.rides.application.port.in.RideUseCases;
 import com.urbanmove.rides.application.port.in.Role;
 import com.urbanmove.rides.application.port.in.StartRideCommand;
+import com.urbanmove.rides.config.AuthConfig;
 import com.urbanmove.rides.contract.Contracts;
 import com.urbanmove.rides.domain.Money;
 import com.urbanmove.rides.domain.ReservationId;
@@ -52,7 +53,7 @@ import static org.mockito.Mockito.when;
 
 /** Prueba el adaptador REST: rutas, códigos, cuerpo y traducción de errores. La aplicación es un mock. */
 @WebMvcTest(RideController.class)
-@Import(RequesterResolver.class)
+@Import({RequesterResolver.class, AuthConfig.class})
 @TestPropertySource(properties = "urbanmove.auth.dev-headers=true")
 class RideControllerTest {
 

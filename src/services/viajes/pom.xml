@@ -50,6 +50,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
+		<!-- Solo la librería que valida el JWT de Identidad (ADR 0004), sin los filtros de Spring Security. -->
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-oauth2-jose</artifactId>
+		</dependency>
 		<!-- Publicación del outbox en SNS (ADR 0002). Misma versión que Reservas y Disponibilidad. -->
 		<dependency>
 			<groupId>io.awspring.cloud</groupId>

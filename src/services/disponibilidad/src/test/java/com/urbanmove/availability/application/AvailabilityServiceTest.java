@@ -31,6 +31,8 @@ class AvailabilityServiceTest {
     private static final Requester USER = new Requester(UUID.randomUUID(), Set.of(Role.USER));
     private static final Requester SYSTEM = new Requester(UUID.randomUUID(), Set.of(Role.SYSTEM));
     private static final Requester MAINTENANCE = new Requester(UUID.randomUUID(), Set.of(Role.MAINTENANCE));
+    private static final Requester ADMIN = new Requester(UUID.randomUUID(), Set.of(Role.ADMIN));
+    private static final Requester NOBODY = new Requester(UUID.randomUUID(), Set.of());
 
     private final InMemoryResources store = new InMemoryResources();
     private final AvailabilityService service = new AvailabilityService(store, store, Clock.fixed(NOW, ZoneOffset.UTC));
@@ -139,7 +141,17 @@ class AvailabilityServiceTest {
     void checksRolesAndMissingResources() {
         assertThatThrownBy(() -> service.listReservable(ReservableFilter.none(), new PageQuery(0, 20), SYSTEM))
                 .isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> service.get(bike, MAINTENANCE)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.listReservable(ReservableFilter.none(), new PageQuery(0, 20), MAINTENANCE))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.get(bike, NOBODY)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.get(bike, USER)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void maintenanceAndAdminCanReadTheStateOfAResource() {
+        purchase(bike, ResourceType.BIKE, ZONE);
+
+        assertThat(service.get(bike, MAINTENANCE).state()).isEqualTo(ResourceState.AVAILABLE);
+        assertThat(service.get(bike, ADMIN).state()).isEqualTo(ResourceState.AVAILABLE);
     }
 }

@@ -6,6 +6,7 @@ import com.urbanmove.inventory.application.port.in.AssetFilter;
 import com.urbanmove.inventory.application.port.in.AssetQueries;
 import com.urbanmove.inventory.application.port.in.PageQuery;
 import com.urbanmove.inventory.application.port.in.PageResult;
+import com.urbanmove.inventory.config.AuthConfig;
 import com.urbanmove.inventory.contract.Contracts;
 import com.urbanmove.inventory.domain.AdministrativeStatus;
 import com.urbanmove.inventory.domain.Asset;
@@ -34,7 +35,7 @@ import static org.mockito.Mockito.when;
 
 /** Prueba el adaptador REST: rutas, códigos, cuerpo según el OpenAPI y traducción de errores. */
 @WebMvcTest(AssetController.class)
-@Import(RequesterResolver.class)
+@Import({RequesterResolver.class, AuthConfig.class})
 @TestPropertySource(properties = "urbanmove.auth.dev-headers=true")
 class AssetControllerTest {
 

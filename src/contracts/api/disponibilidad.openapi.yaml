@@ -39,12 +39,15 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '503': {$ref: '#/components/responses/IdentityUnreachable'}
   /api/v1/availability/{resourceId}:
     get:
       tags: [availability]
       operationId: getResourceAvailability
       summary: Consultar si un recurso es reservable
-      description: Roles USER y SYSTEM. Lo llaman Reservas antes de reservar y Viajes antes de iniciar sin reserva.
+      description: >-
+        Roles USER, MAINTENANCE, ADMIN y SYSTEM. Lo llaman Reservas antes de reservar y Viajes antes de iniciar sin
+        reserva. Órdenes de mantenimiento lo necesita antes de retirar un vehículo.
       parameters:
         - name: resourceId
           in: path
@@ -60,6 +63,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/IdentityUnreachable'}
 components:
   securitySchemes:
     bearerAuth:
@@ -137,6 +141,11 @@ components:
           schema: {$ref: '#/components/schemas/Problem'}
     Unauthorized:
       description: Sin token o token no válido.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    IdentityUnreachable:
+      description: 'IDENTITY_UNREACHABLE: no se ha podido leer la clave pública de Identidad para validar el token.'
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}

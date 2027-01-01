@@ -35,8 +35,9 @@ Solo lectura: listar los recursos reservables por zona y tipo, y consultar un re
 [apis-de-servicios.md](apis-de-servicios.md#disponibilidad). El estado cambia solo por eventos.
 
 Estado de la implementación: están los dos endpoints y cumplen el
-[OpenAPI](../../src/contracts/api/disponibilidad.openapi.yaml). Listar exige el rol `USER` y consultar
-un recurso `USER` o `SYSTEM`; si no, 403 `FORBIDDEN`. Un recurso que no existe da 404
+[OpenAPI](../../src/contracts/api/disponibilidad.openapi.yaml). Listar exige el rol `USER`; consultar
+un recurso, cualquiera de los cuatro roles, porque también lo necesita Mantenimiento para no retirar un
+vehículo en uso. Si no, 403 `FORBIDDEN`. Un recurso que no existe da 404
 `RESOURCE_NOT_FOUND`. El listado se ordena por `resourceId` para que la paginación sea estable.
 
 - Paginación, correlación (`X-Correlation-Id`), logs en JSON y errores `problem+json` con `code` y
@@ -44,8 +45,8 @@ un recurso `USER` o `SYSTEM`; si no, 403 `FORBIDDEN`. Un recurso que no existe d
 - **Métricas:** expone `/actuator/metrics` con el `MultiGauge` Micrometer `resources_available`
   (`service=disponibilidad`, `zone=<zoneId>`), actualizado al arrancar y tras confirmar cada evento que
   cambia el estado.
-- **Autenticación.** Falta: no valida el JWT. Usa el mismo perfil local de cabeceras que Reservas
-  (`urbanmove.auth.dev-headers`, `X-User-Id` y `X-Roles`); por defecto todo responde 401.
+- **Autenticación y CORS.** Valida el JWT de Identidad y admite el perfil local de cabeceras, igual que
+  [Reservas](reservas.md#4-api).
 
 ## 5. Eventos que publica
 

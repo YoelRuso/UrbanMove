@@ -53,9 +53,16 @@ expiración procesa como máximo 100 reservas por llamada.
 - **Métricas:** expone `/actuator/metrics` con el contador Micrometer `reservations_created_total`
   (`service=reservas`), incrementado tras confirmar la transacción para no contar repeticiones
   idempotentes ni rollbacks.
-- **Autenticación.** Falta: no valida el JWT. Con `urbanmove.auth.dev-headers=true` se fía de las
-  cabeceras `X-User-Id` y `X-Roles`. Por defecto está a `false` y todo responde 401. Se sustituye por
-  la validación del token cambiando solo `RequesterResolver`.
+- **Autenticación.** Valida el JWT de [Identidad](identidad.md) con su clave pública: firma RS256,
+  emisor y caducidad ([estandares-transversales.md](../06-estandares/estandares-transversales.md#autenticación)).
+  Sin token válido, 401 `UNAUTHENTICATED`. La clave se pide a `IDENTITY_JWKS_URI` con el primer token y se
+  renueva cada 5 minutos; si Identidad cae, se sigue usando la última. Responde 503
+  `IDENTITY_UNREACHABLE` si no tiene ninguna y no puede leerla. Está en `AuthConfig` y `RequesterResolver`, igual en
+  los cuatro servicios de Joel.
+- **CORS.** Admite los orígenes de `CORS_ALLOWED_ORIGINS`; por defecto, las apps en local
+  (`localhost:5173` a `5175`). `/internal/**` no lo admite.
+- **Perfil local.** Con `urbanmove.auth.dev-headers=true` acepta `X-User-Id` y `X-Roles` cuando no llega
+  token. Por defecto está a `false`.
 - Los tests validan las respuestas contra el OpenAPI y los eventos contra sus JSON Schema
   (`Contracts`, con el validador de networknt), leyendo los ficheros de `src/contracts/`.
 

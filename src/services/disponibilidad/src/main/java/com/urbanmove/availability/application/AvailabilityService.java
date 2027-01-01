@@ -44,8 +44,8 @@ public class AvailabilityService implements AvailabilityQueries, ResourceEventHa
 
     @Override
     public Resource get(ResourceId id, Requester requester) {
-        if (!requester.hasAny(Role.USER, Role.SYSTEM)) {
-            throw new AccessDeniedException("Reading a resource requires role USER or SYSTEM");
+        if (!requester.hasAny(Role.USER, Role.MAINTENANCE, Role.ADMIN, Role.SYSTEM)) {
+            throw new AccessDeniedException("Reading a resource requires a role");
         }
         return resources.findById(id).orElseThrow(() -> new ResourceNotFoundException(id));
     }

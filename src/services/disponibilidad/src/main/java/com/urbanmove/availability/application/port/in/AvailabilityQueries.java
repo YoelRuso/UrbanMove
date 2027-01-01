@@ -9,6 +9,6 @@ public interface AvailabilityQueries {
     /** Recursos reservables, filtrados por zona y tipo. Rol {@code USER}. */
     PageResult<Resource> listReservable(ReservableFilter filter, PageQuery page, Requester requester);
 
-    /** Estado de un recurso. Roles {@code USER} y {@code SYSTEM}. Lo llaman Reservas y Viajes. */
+    /** Estado de un recurso. Cualquier rol. Lo llaman Reservas y Viajes con el token de su usuario. */
     Resource get(ResourceId id, Requester requester);
 }
