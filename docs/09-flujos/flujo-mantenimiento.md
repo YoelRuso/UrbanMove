@@ -1,7 +1,7 @@
 ---
 tipo: flujo
 estado: borrador
-responsable: PENDIENTE
+responsable: Oussama
 ---
 
 # Flujo 2: Mantenimiento (§11.2)
@@ -21,15 +21,80 @@ responsable: PENDIENTE
 
 Cubre el diagrama obligatorio de **retirada por mantenimiento**.
 
-> PENDIENTE: diagrama de secuencia de retirada por mantenimiento (hueco).
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Usuario
+    actor M as Mantenimiento (app)
+    participant I as Incidencias
+    participant V as Viajes
+    participant D as Lambda de detección
+    participant O as Órdenes de mantenimiento
+    participant A as Disponibilidad
+
+    alt Avería
+        U->>I: POST /incidents
+        I--)D: IncidentReported
+        D--)O: MaintenanceRequired (BREAKDOWN)
+    else Batería baja o demasiados usos
+        V--)D: RideFinished
+        D->>D: Apunta el viaje y calcula minutos y usos (DynamoDB)
+        D--)O: VehicleBatteryLow o MaintenanceRequired (EXCESSIVE_USE)
+        D--)A: VehicleBatteryLow · LOW_BATTERY
+    end
+    O->>O: Abre la orden (OPEN), una activa por recurso
+    M->>O: GET /maintenance-orders?status=OPEN
+    opt No hace falta retirarlo
+        M->>O: POST /{id}/cancel
+        O--)A: MaintenanceOrderCancelled · AVAILABLE
+        O--)D: MaintenanceOrderCancelled
+    end
+    M->>O: POST /{id}/withdraw
+    O->>A: GET /availability/{resourceId}
+    alt AVAILABLE o LOW_BATTERY
+        A-->>O: 200
+        O--)A: VehicleWithdrawnForMaintenance · WITHDRAWN
+    else RESERVED, IN_USE u otro estado
+        A-->>O: 200
+        O-->>M: 409 RESOURCE_BUSY (la orden sigue OPEN)
+    else Sin respuesta
+        O-->>M: 503 AVAILABILITY_UNREACHABLE (la orden sigue OPEN)
+    end
+    M->>O: POST /{id}/tasks (RECHARGE, REPAIR o INSPECTION)
+    O--)A: MaintenanceTaskStarted · CHARGING o REPAIRING
+    M->>O: POST /{id}/tasks/{taskId}/finish
+    O--)A: MaintenanceTaskFinished · READY_FOR_SERVICE
+    O--)D: MaintenanceTaskFinished y VehicleReturnedToService
+    M->>O: POST /{id}/return (zona)
+    O--)A: VehicleReturnedToService · AVAILABLE
+```
+
+Las flechas discontinuas con punta abierta son eventos por SNS y SQS. Qué hace Disponibilidad con
+cada uno está en [estados-recurso.md](../01-arquitectura/estados-recurso.md).
 
 ## Detalle técnico
 
-> PENDIENTE: detallar quién detecta, quién crea la orden, las transiciones de estado (LOW_BATTERY, WITHDRAWN, CHARGING/REPAIRING, READY_FOR_SERVICE, AVAILABLE) y los eventos de cada paso.
+- **Detecta** la [Lambda](../04-lambdas/deteccion-de-mantenimiento.md), **crea la orden**
+  [Órdenes de mantenimiento](../02-servicios/ordenes-de-mantenimiento.md) y **valida el estado del recurso**
+  [Disponibilidad](../02-servicios/disponibilidad.md).
+- Cada cambio de la orden y su evento se guardan en la misma transacción (outbox): si SNS no responde, el evento
+  sale después.
+- Un evento repetido no abre dos órdenes, y dos personas no pueden retirar el mismo recurso a la vez.
+- La consulta a Disponibilidad no bloquea el recurso: alguien puede reservarlo entre la respuesta y el evento. En
+  ese caso se acepta la retirada ([propuesta](../10-equipo/propuesta-operaciones.md)).
+- Si Mantenimiento está caído, los avisos esperan en `mantenimiento-deteccion-queue`.
 
 ## Guion de demostración
 
-> PENDIENTE: definir cómo se provoca la batería baja o la avería, qué se muestra y qué data mart se consulta al final.
+Con el entorno de [probar-operaciones-en-local.md](../07-devops/probar-operaciones-en-local.md):
+
+1. **Avería:** reportar una en la app y ver aparecer la orden sola.
+2. **Batería baja:** publicar un viaje de 85 minutos, que deja la batería estimada en el 15 %.
+3. Retirar el recurso, registrar la tarea y devolverlo al servicio.
+
+`demo_operaciones.py` hace los tres, intenta además retirar un vehículo en uso y comprueba cada paso.
+
+> PENDIENTE: decidir qué data mart se enseña al final (paso 6).
 
 ## Relacionado
 
