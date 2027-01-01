@@ -48,8 +48,7 @@ sequenceDiagram
     end
 ```
 
-Falta el primer paso, que es de Sergio: mientras tanto el data mart se escribe a mano con un ejemplo. Que
-Disponibilidad consuma `VehicleRelocated` es una [propuesta](../10-equipo/propuesta-operaciones.md).
+Falta el primer paso, que es de Sergio: mientras tanto el data mart se escribe a mano con un ejemplo.
 
 ## Detalle técnico
 

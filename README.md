@@ -32,14 +32,14 @@ Disponibilidad lo recibe y marca el vehículo como reservado.
 
 ## Qué hay hecho
 
-A 29 de diciembre de 2026:
+A 1 de enero de 2027:
 
 | Parte | Hecho | Falta |
 |---|---|---|
-| Microservicios | Reservas, Viajes, Disponibilidad, Inventario, Identidad, Mantenimiento, Recolocación, Incidencias y Adquisiciones | Los demás, hasta 15 previstos. Que los cuatro primeros validen los tokens de Identidad y que Disponibilidad reaccione a mantenimiento y recolocación |
+| Microservicios | Reservas, Viajes, Disponibilidad, Inventario, Identidad, Mantenimiento, Recolocación, Incidencias y Adquisiciones | Los demás, hasta 15 previstos. Entre ellos Perfiles, Historial y Analítica |
 | Lambdas | Expiración de reservas, ingesta analítica, detección de mantenimiento y recolocación | Data marts |
 | Datos | Data Lake con los eventos en bruto y validados | Capa agregada y data marts |
-| Aplicaciones | Mantenimiento | Usuarios y dashboard |
+| Aplicaciones | Usuarios y mantenimiento | Dashboard |
 | Infraestructura | Terraform sobre LocalStack y CI en cada pull request | Despliegue en AWS |
 
 ## Decisiones principales

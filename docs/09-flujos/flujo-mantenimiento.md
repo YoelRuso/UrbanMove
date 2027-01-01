@@ -69,8 +69,8 @@ sequenceDiagram
     O--)A: VehicleReturnedToService · AVAILABLE
 ```
 
-Las flechas discontinuas con punta abierta son eventos por SNS y SQS. Las que llegan a Disponibilidad son una
-[propuesta](../10-equipo/propuesta-operaciones.md): ya se publican, pero Disponibilidad aún no las consume.
+Las flechas discontinuas con punta abierta son eventos por SNS y SQS. Qué hace Disponibilidad con
+cada uno está en [estados-recurso.md](../01-arquitectura/estados-recurso.md).
 
 ## Detalle técnico
 
@@ -80,8 +80,8 @@ Las flechas discontinuas con punta abierta son eventos por SNS y SQS. Las que ll
 - Cada cambio de la orden y su evento se guardan en la misma transacción (outbox): si SNS no responde, el evento
   sale después.
 - Un evento repetido no abre dos órdenes, y dos personas no pueden retirar el mismo recurso a la vez.
-- La consulta a Disponibilidad no bloquea el recurso: alguien puede reservarlo entre la respuesta y el evento. Está abierto
-  en la [propuesta](../10-equipo/propuesta-operaciones.md).
+- La consulta a Disponibilidad no bloquea el recurso: alguien puede reservarlo entre la respuesta y el evento. En
+  ese caso se acepta la retirada ([propuesta](../10-equipo/propuesta-operaciones.md)).
 - Si Mantenimiento está caído, los avisos esperan en `mantenimiento-deteccion-queue`.
 
 ## Guion de demostración

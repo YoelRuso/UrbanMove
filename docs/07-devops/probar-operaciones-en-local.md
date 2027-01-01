@@ -27,9 +27,6 @@ recorrer los flujos de [mantenimiento](../09-flujos/flujo-mantenimiento.md) y
 
 ## Arrancar
 
-Necesita [#44](https://github.com/YoelRuso/UrbanMove/pull/44): sin él, Disponibilidad e Inventario rechazan los tokens
-de Identidad y no se puede retirar ningún recurso.
-
 Desde la raíz, con el `.env` de [entorno-local.md](entorno-local.md). El orden importa: los servicios necesitan
 que sus colas existan.
 
